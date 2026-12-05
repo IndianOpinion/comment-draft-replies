@@ -58,6 +58,12 @@ function do_action(string $tag, mixed ...$args): void
     if (empty(WPStub::$hooks[$tag])) {
         return;
     }
+    // Core pads an empty argument list with one empty string
+    // (wp-includes/plugin.php), so a callback hooked with the default
+    // accepted_args of 1 receives '' when the action is fired bare.
+    if ($args === []) {
+        $args = [''];
+    }
     $hooks = WPStub::$hooks[$tag];
     ksort($hooks);
     foreach ($hooks as $list) {
@@ -634,11 +640,17 @@ function submit_button(): void
 function add_comments_page(string $title, string $menu, string $cap, string $slug, callable $cb): string
 {
     WPStub::$menus[] = ['comments', $title, $menu, $cap, $slug];
+    // As core's add_submenu_page(): the page callback goes on the page hook,
+    // which wp-admin/admin.php fires with do_action($page_hook).
+    add_action('comments_page_' . $slug, $cb);
     return 'comments_page_' . $slug;
 }
 function add_options_page(string $title, string $menu, string $cap, string $slug, callable $cb): string
 {
     WPStub::$menus[] = ['options', $title, $menu, $cap, $slug];
+    // As core's add_submenu_page(): the page callback goes on the page hook,
+    // which wp-admin/admin.php fires with do_action($page_hook).
+    add_action('settings_page_' . $slug, $cb);
     return 'settings_page_' . $slug;
 }
 function wp_dropdown_users(array $args): string

@@ -208,6 +208,70 @@ final class ReviewTest extends TestCase
         $screen->bulkDiscard(['ids' => [1]], false);
     }
 
+    /**
+     * Issue #10: the handlers must survive the way core fires their hooks.
+     * admin-post.php runs do_action("admin_post_{$action}") and admin.php
+     * runs do_action($page_hook), both with no arguments, and core then
+     * passes one empty string to each callback.
+     */
+    public function testT42BulkDiscardThroughTheAdminPostHook(): void
+    {
+        $a = $this->readyDraft(['comment_author_email' => 'a@example.net', 'comment_content' => 'Bulk one question?']);
+        $b = $this->readyDraft(['comment_author_email' => 'b@example.net', 'comment_content' => 'Bulk two question?']);
+        wp_set_current_user(self::EDITOR);
+        (new DraftsScreen($this->plugin->drafts, $this->plugin->publisher))->register();
+
+        \WPStub::$request = ['_wpnonce' => wp_create_nonce(DraftsScreen::BULK_ACTION)];
+        $_POST = ['action' => DraftsScreen::BULK_ACTION, 'ids' => [(string) $a->id(), (string) $b->id()], 'reason' => 'not_needed'];
+        try {
+            do_action('admin_post_' . DraftsScreen::BULK_ACTION);
+            self::fail('Bulk discard should redirect back to the drafts screen.');
+        } catch (\WPRedirectException $e) {
+            self::assertStringContainsString('discarded=2', $e->getMessage());
+        } finally {
+            $_POST = [];
+        }
+        self::assertSame('discarded', $this->draftFor($a->commentId())->status());
+        self::assertSame('discarded', $this->draftFor($b->commentId())->status());
+        self::assertSame('not_needed', $this->draftFor($b->commentId())->lastReason());
+    }
+
+    public function testT42BulkDiscardHookStillChecksTheNonce(): void
+    {
+        $a = $this->readyDraft();
+        wp_set_current_user(self::EDITOR);
+        (new DraftsScreen($this->plugin->drafts, $this->plugin->publisher))->register();
+
+        \WPStub::$request = ['_wpnonce' => 'bad'];
+        $_POST = ['ids' => [(string) $a->id()]];
+        try {
+            do_action('admin_post_' . DraftsScreen::BULK_ACTION);
+            self::fail('A bad nonce must stop the bulk discard.');
+        } catch (\WPDieException) {
+            self::assertSame('ready', $this->draftFor($a->commentId())->status());
+        } finally {
+            $_POST = [];
+        }
+    }
+
+    public function testT37DraftsScreenRendersThroughItsPageHook(): void
+    {
+        $ready = $this->readyDraft();
+        wp_set_current_user(self::EDITOR);
+        (new DraftsScreen($this->plugin->drafts, $this->plugin->publisher))->register();
+        do_action('admin_menu', '');
+
+        $_GET = ['page' => DraftsScreen::SLUG];
+        ob_start();
+        try {
+            do_action('comments_page_' . DraftsScreen::SLUG);
+        } finally {
+            $html = (string) ob_get_clean();
+            $_GET = [];
+        }
+        self::assertStringContainsString('data-draft="' . $ready->id() . '"', $html);
+    }
+
     public function testT43RegenerateNoteLimitAndPublishedRefusal(): void
     {
         $d = $this->readyDraft(['comment_approved' => '1']);

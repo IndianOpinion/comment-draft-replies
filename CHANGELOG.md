@@ -6,6 +6,14 @@ project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Bulk discard and the Reply drafts screen no longer stop with a
+  `TypeError`. Core fires `admin_post_{action}` and the menu page hook with
+  no arguments and passes the callback an empty string, which the typed
+  `?array` parameters refused. Both hooks now point at handlers that take no
+  parameters (#10).
+
 ## [0.1.0] - 2026-11-18
 
 ### Added

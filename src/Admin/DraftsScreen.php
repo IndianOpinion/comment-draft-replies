@@ -28,7 +28,7 @@ final class DraftsScreen
     public function register(): void
     {
         add_action('admin_menu', [$this, 'menu']);
-        add_action('admin_post_' . self::BULK_ACTION, [$this, 'bulkDiscard']);
+        add_action('admin_post_' . self::BULK_ACTION, [$this, 'handleBulkDiscard']);
     }
 
     public function readyCount(): int
@@ -50,12 +50,22 @@ final class DraftsScreen
         if ($n > 0) {
             $label .= ' <span class="awaiting-mod count-' . (int) $n . '"><span class="pending-count">' . esc_html(number_format_i18n($n)) . '</span></span>';
         }
-        $hook = add_comments_page(__('Reply drafts', 'comment-draft-replies'), $label, Publisher::reviewCapability(), self::SLUG, [$this, 'render']);
+        $hook = add_comments_page(__('Reply drafts', 'comment-draft-replies'), $label, Publisher::reviewCapability(), self::SLUG, [$this, 'renderPage']);
         if (is_string($hook)) {
             add_action('load-' . $hook, static function (): void {
                 add_action('admin_enqueue_scripts', [Assets::class, 'enqueue']);
             });
         }
+    }
+
+    /**
+     * Page callback for the menu entry. Core fires the page hook with
+     * do_action($page_hook), which hands every callback one empty string,
+     * so this takes no parameters and render() reads $_GET itself.
+     */
+    public function renderPage(): void
+    {
+        $this->render();
     }
 
     /**
@@ -142,6 +152,16 @@ final class DraftsScreen
             echo '<p><a class="button" href="' . esc_url($next) . '">' . esc_html__('Next page', 'comment-draft-replies') . '</a></p>';
         }
         echo '</div>';
+    }
+
+    /**
+     * The admin-post.php handler. Core fires admin_post_{action} with no
+     * arguments and then passes one empty string to the callback, so this
+     * takes no parameters and bulkDiscard() reads $_POST itself.
+     */
+    public function handleBulkDiscard(): void
+    {
+        $this->bulkDiscard();
     }
 
     /**

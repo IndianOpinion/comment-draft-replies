@@ -6,12 +6,50 @@ namespace IndianOpinion\CommentDraftReplies\Tests\Integration;
 
 use IndianOpinion\CommentDraftReplies\Admin\SettingsPage;
 use IndianOpinion\CommentDraftReplies\Admin\SiteHealth;
+use IndianOpinion\CommentDraftReplies\Plugin;
 use IndianOpinion\CommentDraftReplies\Settings;
 use IndianOpinion\CommentDraftReplies\Tests\Support\TestCase;
 
 /** Section 7 and section 11: settings screen and Site Health. */
 final class AdminTest extends TestCase
 {
+    /**
+     * Issue #10: core fires these actions with no arguments and then hands
+     * each callback one empty string. A callback that declares a first
+     * parameter which cannot take a string fatals before its body runs.
+     */
+    public function testCallbacksOnBareActionsAcceptTheEmptyStringCoreSends(): void
+    {
+        \WPStub::reset();
+        \WPStub::$isAdmin = true;
+        Plugin::reset();
+        Plugin::instance()->boot();
+        do_action('admin_menu', '');
+
+        $bare = '/^(init|admin_init|admin_menu|admin_notices|load-.+|admin_post_.+|comments_page_.+|settings_page_.+|cdreplies_.+)$/';
+        $checked = 0;
+        foreach (\WPStub::$hooks as $tag => $byPriority) {
+            if (preg_match($bare, (string) $tag) !== 1) {
+                continue;
+            }
+            foreach ($byPriority as $list) {
+                foreach ($list as [$cb, $accepted]) {
+                    $fn = is_array($cb) ? new \ReflectionMethod($cb[0], $cb[1]) : new \ReflectionFunction(\Closure::fromCallable($cb));
+                    $params = $fn->getParameters();
+                    $checked++;
+                    if ($accepted < 1 || $params === []) {
+                        continue;
+                    }
+                    $type = $params[0]->getType();
+                    $ok = $type === null || in_array((string) $type, ['mixed', 'string', '?string'], true)
+                        || ($type instanceof \ReflectionUnionType && str_contains((string) $type, 'string'));
+                    self::assertTrue($ok, sprintf('%s: %s::%s() declares %s $%s but core passes \'\'', $tag, is_array($cb) ? (is_object($cb[0]) ? get_class($cb[0]) : $cb[0]) : 'closure', $fn->getName(), (string) $type, $params[0]->getName()));
+                }
+            }
+        }
+        self::assertGreaterThanOrEqual(8, $checked);
+    }
+
     public function testSettingsSaveRefusesBadValuesAndKeepsOldOnes(): void
     {
         wp_set_current_user(self::ADMIN);
