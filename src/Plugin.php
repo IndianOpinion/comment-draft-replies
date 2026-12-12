@@ -70,6 +70,7 @@ final class Plugin
         add_action('rest_api_init', [$this->rest, 'register']);
         add_action('init', [PromptLibrary::class, 'registerDefault']);
         add_action('wp_initialize_site', [Installer::class, 'onNewSite'], 200);
+        add_filter('wpmu_drop_tables', [Installer::class, 'dropTablesForSite'], 10, 2);
         GenQueue::register([$this->runner, 'handleJob']);
         (new Privacy($this->drafts))->register();
 

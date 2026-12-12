@@ -82,6 +82,31 @@ final class Installer
         restore_current_blog();
     }
 
+    /**
+     * `wpmu_drop_tables`: when a site of a network is deleted, core drops
+     * the tables in this list, so the site's drafts table goes with them.
+     * Deleting a site removes all of its data, whatever CDREPLIES_KEEP_DATA
+     * says: that constant is about uninstalling the plugin.
+     *
+     * @param array<mixed> $tables
+     * @return array<mixed>
+     */
+    public static function dropTablesForSite(mixed $tables, mixed $siteId = 0): array
+    {
+        global $wpdb;
+        $tables = is_array($tables) ? $tables : [];
+        $siteId = (int) $siteId;
+        if ($siteId <= 0) {
+            return $tables;
+        }
+        $table = $wpdb->get_blog_prefix($siteId) . 'cdreplies_drafts';
+        if (!in_array($table, $tables, true)) {
+            $tables[] = $table;
+        }
+
+        return $tables;
+    }
+
     /** Remove everything for every site, unless the keep constant is set. */
     public static function uninstall(): bool
     {

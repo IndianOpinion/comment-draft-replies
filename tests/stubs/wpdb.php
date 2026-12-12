@@ -37,6 +37,13 @@ class wpdb
         $this->posts = $this->prefix . 'posts';
     }
 
+    public function get_blog_prefix(?int $id = null): string
+    {
+        $id = $id ?? $this->blogid;
+
+        return $id === 1 ? $this->base_prefix : $this->base_prefix . $id . '_';
+    }
+
     public function suppress_errors(bool $suppress = true): bool
     {
         $old = $this->suppress;

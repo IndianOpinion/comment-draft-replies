@@ -222,6 +222,32 @@ final class LifecycleTest extends TestCase
         self::assertFalse(Schema::tableExists());
     }
 
+    public function testDeletingASiteDropsItsDraftsTable(): void
+    {
+        global $wpdb;
+        \WPStub::$multisite = true;
+        Installer::activate(true);
+        switch_to_blog(2);
+        $id = $this->plugin->drafts->insertQueued(['comment_id' => 900, 'post_id' => self::POST, 'thread_root_id' => 900, 'author_key' => str_repeat('b', 64)]);
+        self::assertGreaterThan(0, $id);
+        restore_current_blog();
+        $mine = $this->plugin->drafts->insertQueued(['comment_id' => 901, 'post_id' => self::POST, 'thread_root_id' => 901, 'author_key' => str_repeat('c', 64)]);
+        self::assertGreaterThan(0, $mine);
+
+        // As core's wp_uninitialize_site() does for site 2.
+        $tables = apply_filters('wpmu_drop_tables', ['wp_2_posts', 'wp_2_options'], 2);
+        self::assertContains('wp_2_cdreplies_drafts', $tables);
+        self::assertNotContains('wp_cdreplies_drafts', $tables);
+        self::assertSame(1, count(array_keys($tables, 'wp_2_cdreplies_drafts', true)));
+        $wpdb->raw()->query('DROP TABLE IF EXISTS wp_2_cdreplies_drafts');
+
+        switch_to_blog(2);
+        self::assertFalse(Schema::tableExists());
+        restore_current_blog();
+        self::assertTrue(Schema::tableExists());
+        self::assertSame(1, $this->plugin->drafts->count([]));
+    }
+
     public function testT63RetentionPurgesOldTerminalRowsAndCounts(): void
     {
         $old = $this->postComment(['comment_author_email' => 'old@example.net']);
