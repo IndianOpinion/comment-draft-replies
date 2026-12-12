@@ -480,8 +480,9 @@ published when anything is in doubt.
     without the plugin.
 66. When the table is missing or a column is missing, intake logs once per
     hour and drafts nothing; an admin notice tells users who can manage
-    options, and the next admin page load runs the schema install again
-    and verifies the columns by reading them back.
+    options, and the next admin page load by such a user runs the schema
+    install again and verifies the columns by reading them back. Visitors
+    (admin-ajax.php, admin-post.php) and other roles never trigger it.
 67. When `llm-json-php` cannot be loaded and no caller is supplied
     through `cdreplies_model_caller` (case 70), generation is off, drafts
     stay queued until the queue age limit, and an admin notice says why.
