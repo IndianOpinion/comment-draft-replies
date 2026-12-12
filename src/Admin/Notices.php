@@ -50,6 +50,7 @@ final class Notices
                 'no_library' => __('the llm-json-php library is not installed and no caller is set through cdreplies_model_caller', 'comment-draft-replies'),
                 'no_key' => __('no provider key is set', 'comment-draft-replies'),
                 'no_model' => __('no model is set', 'comment-draft-replies'),
+                'unsafe_url' => __('the provider base URL points at a loopback, private or link-local address and "Allow a local provider" is off', 'comment-draft-replies'),
             ];
             $out[] = sprintf(__('Comment reply drafts: generation is off because %s. Drafts stay queued.', 'comment-draft-replies'), $map[$why] ?? $why);
         }

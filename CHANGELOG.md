@@ -13,6 +13,13 @@ project follows [Semantic Versioning](https://semver.org/).
   no arguments and passes the callback an empty string, which the typed
   `?array` parameters refused. Both hooks now point at handlers that take no
   parameters (#10).
+- The provider base URL is refused when its host is, or resolves to, a
+  loopback, private, link-local, shared or reserved address, at save and
+  again before every call, so the server never sends the provider key to
+  an internal service by mistake. A new setting, "Allow a local provider"
+  (off by default), allows a self-hosted provider on such an address.
+  While a stored URL is refused, generation is off with an admin notice
+  and drafts stay queued (#25).
 
 ## [0.1.0] - 2026-11-18
 

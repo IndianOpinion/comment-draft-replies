@@ -31,7 +31,8 @@ final class LlmJsonCaller implements ModelCaller
         private readonly string $baseUrl,
         #[\SensitiveParameter] private readonly string $key,
         private readonly string $model,
-        private readonly string $fallbackModel
+        private readonly string $fallbackModel,
+        private readonly bool $allowLocal = false
     ) {
     }
 
@@ -45,6 +46,13 @@ final class LlmJsonCaller implements ModelCaller
         $supplied = apply_filters('cdreplies_client', null);
         if ($supplied instanceof Client) {
             return $supplied;
+        }
+        // Checked again at call time, with DNS: the setting may predate the
+        // check, or the name may resolve somewhere else now. The draft stays
+        // queued (code `unavailable`) and the key is never sent.
+        if (!$this->allowLocal && ProviderUrl::unsafeReason($this->baseUrl) !== null) {
+            \IndianOpinion\CommentDraftReplies\Logger::throttled('unsafe_url', HOUR_IN_SECONDS, 'warning', 'unavailable', ['codes' => ['unsafe_url']]);
+            throw new CallException(CallException::PERMANENT, 'Provider base URL points at a private address.', false, 'unavailable');
         }
         $host = (string) parse_url($this->baseUrl, PHP_URL_HOST);
         if ($host === 'openrouter.ai') {
