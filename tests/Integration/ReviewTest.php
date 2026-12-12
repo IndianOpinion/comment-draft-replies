@@ -473,6 +473,31 @@ final class ReviewTest extends TestCase
         self::assertSame(404, self::errorStatus($this->rest('GET', '/comment-draft-replies/v1/drafts/99999')));
     }
 
+    public function testDraftRoutesDoNotRevealWhichIdsExist(): void
+    {
+        $d = $this->readyDraft();
+        $paths = [
+            ['GET', '/comment-draft-replies/v1/drafts/'],
+            ['POST', '/comment-draft-replies/v1/drafts/%s/discard'],
+            ['POST', '/comment-draft-replies/v1/drafts/%s/regenerate'],
+        ];
+        foreach ([0, self::READER, self::AUTHOR] as $user) {
+            wp_set_current_user($user);
+            foreach ($paths as [$method, $path]) {
+                $at = static fn (int $id): string => str_contains($path, '%s') ? sprintf($path, $id) : $path . $id;
+                $existing = $this->rest($method, $at($d->id()), [], $this->nonceHeader());
+                $missing = $this->rest($method, $at(99999), [], $this->nonceHeader());
+                self::assertInstanceOf(\WP_Error::class, $existing);
+                self::assertInstanceOf(\WP_Error::class, $missing);
+                self::assertSame($user === 0 ? 401 : 403, self::errorStatus($existing), $method . ' ' . $path . ' as user ' . $user);
+                self::assertSame(self::errorStatus($missing), self::errorStatus($existing));
+                self::assertSame($missing->get_error_code(), $existing->get_error_code());
+                self::assertSame($missing->get_error_message(), $existing->get_error_message());
+            }
+        }
+        self::assertSame('ready', $this->draftFor($d->commentId())->status());
+    }
+
     public function testPublisherHasNoUnreviewedPath(): void
     {
         $d = $this->readyDraft(['comment_approved' => '1']);

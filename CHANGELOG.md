@@ -13,6 +13,10 @@ project follows [Semantic Versioning](https://semver.org/).
   no arguments and passes the callback an empty string, which the typed
   `?array` parameters refused. Both hooks now point at handlers that take no
   parameters (#10).
+- The single-draft REST routes check the review capability before they
+  look the draft up. A caller without it got 403 with a post-specific
+  message for an existing draft and 401 for a missing one, which revealed
+  which draft ids exist. Both now get the same 401 or 403 (#18).
 
 ## [0.1.0] - 2026-11-18
 
