@@ -84,6 +84,15 @@ final class CliTest extends TestCase
         $cli->cap(['7']);
         self::assertSame(7, Settings::dailyCap(Settings::fresh()));
         self::assertSame(1, $this->exitCode(fn () => $cli->cap(['x'])));
+        self::assertSame(1, $this->exitCode(fn () => $cli->cap(['100001'])));
+        self::assertSame(1, $this->exitCode(fn () => $cli->cap(['999999999'])));
+        self::assertSame(7, Settings::dailyCap(Settings::fresh()));
+        self::assertContains('Error: The cap is a whole number from 0 to 100000.', \WP_CLI::$out);
+        $cli->cap(['100000']);
+        self::assertSame(100000, Settings::dailyCap(Settings::fresh()));
+        $cli->cap(['0']);
+        self::assertSame(0, Settings::dailyCap(Settings::fresh()));
+        $cli->cap(['7']);
 
         Hold::start('auth');
         $cli->hold(['clear']);

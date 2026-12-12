@@ -15,6 +15,8 @@ final class Settings
     public const OPTION = 'cdreplies_settings';
     public const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
     public const DISCARD_REASONS = ['wrong', 'tone', 'not_needed', 'other'];
+    /** Highest daily cap the settings screen and WP-CLI accept. */
+    public const DAILY_CAP_MAX = 100000;
 
     /** @return array<string, mixed> */
     public static function defaults(): array
@@ -173,7 +175,7 @@ final class Settings
             }
             $out[$k] = (int) $v * $scale;
         };
-        $int('daily_cap', 0, 100000, 'Daily cap');
+        $int('daily_cap', 0, self::DAILY_CAP_MAX, 'Daily cap');
         $int('min_length', 1, 5000, 'Minimum comment length');
         $int('max_length', 1, 100000, 'Maximum comment length');
         $int('reply_max', 50, 5000, 'Reply maximum length');

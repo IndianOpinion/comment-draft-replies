@@ -13,6 +13,9 @@ project follows [Semantic Versioning](https://semver.org/).
   no arguments and passes the callback an empty string, which the typed
   `?array` parameters refused. Both hooks now point at handlers that take no
   parameters (#10).
+- `wp comment-draft-replies cap` now refuses a value above 100000, the
+  same bound the settings screen enforces. It used to store any whole
+  number, which the settings screen then could not save back (#17).
 
 ## [0.1.0] - 2026-11-18
 

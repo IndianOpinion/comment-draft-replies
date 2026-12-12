@@ -264,7 +264,7 @@ final class Command
      * Set the daily cap.
      *
      * <n>
-     * : Calls per day; 0 means none.
+     * : Calls per day, from 0 to 100000; 0 means none.
      *
      * @param list<string> $args
      * @param array<string, string> $assoc
@@ -272,8 +272,8 @@ final class Command
     public function cap(array $args = [], array $assoc = []): void
     {
         $n = (string) ($args[0] ?? '');
-        if (preg_match('/^\d+$/', $n) !== 1) {
-            \WP_CLI::error('The cap is a whole number.');
+        if (preg_match('/^\d+$/', $n) !== 1 || (int) $n > Settings::DAILY_CAP_MAX) {
+            \WP_CLI::error(sprintf('The cap is a whole number from 0 to %d.', Settings::DAILY_CAP_MAX));
 
             return;
         }
