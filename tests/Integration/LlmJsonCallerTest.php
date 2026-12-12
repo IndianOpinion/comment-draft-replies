@@ -120,4 +120,55 @@ final class LlmJsonCallerTest extends TestCase
             self::assertTrue($e->billed());
         }
     }
+
+    public function testPrivateBaseUrlIsRefusedBeforeAnyRequest(): void
+    {
+        \WPStub::$httpResponse = ['response' => ['code' => 200], 'body' => '{}', 'headers' => []];
+        foreach (['https://127.0.0.1:8956/v1', 'https://169.254.169.254/v1'] as $url) {
+            try {
+                (new LlmJsonCaller($url, 'test-key-123456', 'test/model', ''))->call(self::request());
+                self::fail('expected a refusal for ' . $url);
+            } catch (CallException $e) {
+                self::assertSame('unavailable', $e->reasonCode());
+            }
+        }
+        self::assertSame([], \WPStub::$http);
+    }
+
+    public function testRunnerKeepsDraftsQueuedForAPrivateBaseUrl(): void
+    {
+        remove_all_filters('cdreplies_model_caller');
+        \IndianOpinion\CommentDraftReplies\Generation\Runner::$libraryOverride = true;
+        $this->settings(['base_url' => 'https://10.0.0.5/v1']);
+        $id = $this->postComment();
+        self::assertSame('unsafe_url', \IndianOpinion\CommentDraftReplies\Generation\Runner::unavailableReason());
+        $report = $this->plugin->runner->run();
+        self::assertSame('unavailable', $report['stopped']);
+        self::assertSame('queued', $this->draftFor($id)?->status());
+        self::assertSame([], \WPStub::$http);
+        wp_set_current_user(self::ADMIN);
+        self::assertStringContainsString('Allow a local provider', implode(' ', \IndianOpinion\CommentDraftReplies\Admin\Notices::messages()));
+
+        // With the opt-in, the address is allowed.
+        $this->settings(['allow_local_provider' => true]);
+        self::assertNull(\IndianOpinion\CommentDraftReplies\Generation\Runner::unavailableReason());
+    }
+
+    public function testSettingsRefusePrivateBaseUrlUnlessAllowed(): void
+    {
+        \IndianOpinion\CommentDraftReplies\Generation\ProviderUrl::$resolver = static fn (string $h): array => $h === 'llm.internal.example' ? ['192.168.10.4'] : ['93.184.216.34'];
+        $old = \IndianOpinion\CommentDraftReplies\Settings::defaults();
+        foreach (['https://127.0.0.1:8956/x', 'https://169.254.169.254/cd', 'https://localhost/v1', 'https://llm.internal.example/v1'] as $url) {
+            [$new, $errors] = \IndianOpinion\CommentDraftReplies\Settings::validate(['base_url' => $url], $old);
+            self::assertCount(1, $errors, $url);
+            self::assertStringContainsString('Allow a local provider', $errors[0]);
+            self::assertSame(\IndianOpinion\CommentDraftReplies\Settings::DEFAULT_BASE_URL, $new['base_url']);
+        }
+        [$new, $errors] = \IndianOpinion\CommentDraftReplies\Settings::validate(['base_url' => 'https://llm.internal.example/v1', 'allow_local_provider' => '1'], $old);
+        self::assertSame([], $errors);
+        self::assertSame('https://llm.internal.example/v1', $new['base_url']);
+        self::assertTrue($new['allow_local_provider']);
+        [$new, $errors] = \IndianOpinion\CommentDraftReplies\Settings::validate(['base_url' => 'https://api.example.com/v1'], $old);
+        self::assertSame([], $errors);
+    }
 }

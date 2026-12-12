@@ -22,6 +22,7 @@ final class Settings
         return [
             'kill' => false,
             'base_url' => self::DEFAULT_BASE_URL,
+            'allow_local_provider' => false,
             'api_key' => '',
             'model' => '',
             'fallback_model' => '',
@@ -158,7 +159,7 @@ final class Settings
         $errors = [];
 
         $bool = static fn (string $k): bool => !empty($input[$k]);
-        foreach (['kill', 'send_names', 'skip_links', 'skip_contact', 'approve_and_publish'] as $k) {
+        foreach (['kill', 'send_names', 'skip_links', 'skip_contact', 'approve_and_publish', 'allow_local_provider'] as $k) {
             $out[$k] = $bool($k);
         }
 
@@ -204,6 +205,8 @@ final class Settings
             $url = is_string($input['base_url']) ? trim($input['base_url']) : '';
             if (preg_match('#^https://[^\s/]+#i', $url) !== 1 || filter_var($url, FILTER_VALIDATE_URL) === false) {
                 $errors[] = 'Provider base URL must be an https URL.';
+            } elseif (empty($out['allow_local_provider']) && Generation\ProviderUrl::unsafeReason($url) !== null) {
+                $errors[] = 'Provider base URL points at a loopback, private or link-local address. Tick "Allow a local provider" if the provider really runs there.';
             } else {
                 $out['base_url'] = rtrim($url, '/');
             }

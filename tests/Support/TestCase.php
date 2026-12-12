@@ -39,6 +39,8 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         \WP_CLI::$out = [];
         Clock::freeze(self::NOW);
         Runner::$libraryOverride = null;
+        // No DNS in tests: names resolve to nothing unless a test says so.
+        \IndianOpinion\CommentDraftReplies\Generation\ProviderUrl::$resolver = static fn (string $host): array => [];
         Intake::$publishing = 0;
         foreach ([1, 2] as $blog) {
             self::resetTables($blog);

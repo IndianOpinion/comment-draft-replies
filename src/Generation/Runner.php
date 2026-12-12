@@ -73,6 +73,9 @@ final class Runner
         if (trim((string) $s['model']) === '') {
             return 'no_model';
         }
+        if (empty($s['allow_local_provider']) && ProviderUrl::unsafeReason((string) $s['base_url'], false) !== null) {
+            return 'unsafe_url';
+        }
 
         return null;
     }
@@ -85,7 +88,7 @@ final class Runner
         }
         $library = null;
         if (self::libraryAvailable() && Settings::providerKey($s) !== '' && trim((string) $s['model']) !== '') {
-            $library = new LlmJsonCaller((string) $s['base_url'], Settings::providerKey($s), (string) $s['model'], (string) $s['fallback_model']);
+            $library = new LlmJsonCaller((string) $s['base_url'], Settings::providerKey($s), (string) $s['model'], (string) $s['fallback_model'], !empty($s['allow_local_provider']));
         }
 
         return new FilterCaller($library, (string) $s['model']);

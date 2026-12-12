@@ -88,6 +88,7 @@ final class SettingsPage
             echo '<input type="hidden" name="' . $f('kill') . '" value="1">';
         }
         $row(__('Provider base URL', 'comment-draft-replies'), $text('base_url', (string) $s['base_url']));
+        $row(__('Allow a local provider', 'comment-draft-replies'), $check('allow_local_provider', !empty($s['allow_local_provider'])) . ' ' . esc_html__('Allow a base URL on a loopback, private or link-local address, for a provider you host on this network. The provider key is sent there.', 'comment-draft-replies'));
         $keyField = $keyFromConstant
             ? '<em>' . esc_html__('Set by CDREPLIES_PROVIDER_KEY.', 'comment-draft-replies') . '</em>'
             : '<input type="password" autocomplete="off" class="regular-text" name="' . $f('api_key') . '" value="" placeholder="' . esc_attr(Settings::maskedKey((string) $s['api_key'])) . '"> <label><input type="checkbox" name="' . $f('api_key_clear') . '" value="1"> ' . esc_html__('Clear', 'comment-draft-replies') . '</label>';

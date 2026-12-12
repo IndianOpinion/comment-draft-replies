@@ -91,6 +91,7 @@ kept.
 |---|---|---|
 | Kill switch | off | `CDREPLIES_DISABLED` forces it on and locks the box |
 | Provider base URL | `https://openrouter.ai/api/v1` | Any OpenAI-compatible endpoint, https only |
+| Allow a local provider | off | A base URL on a loopback, private or link-local address (or a name that resolves to one) is refused unless this is on; the provider key is sent to that address |
 | Provider key | empty | `CDREPLIES_PROVIDER_KEY` is preferred; the field is write-only and shows the last four characters |
 | Model | empty | Must be set; no model is guessed |
 | Fallback model | empty | Optional second route on the same endpoint |

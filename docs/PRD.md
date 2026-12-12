@@ -689,7 +689,8 @@ Settings screen under Settings, Comment reply drafts, for users with
 | Setting | Default | Notes |
 |---|---|---|
 | Kill switch | off | Constant wins |
-| Provider base URL | OpenRouter | Any OpenAI-compatible endpoint |
+| Provider base URL | OpenRouter | Any OpenAI-compatible endpoint, https only; a loopback, private, link-local, shared or reserved address, or a name resolving to one, is refused at save and before every call unless the next setting is on |
+| Allow a local provider | off | For a provider hosted on the site's own network |
 | Provider key | empty | Constant preferred; the field is write-only on screen |
 | Model | empty | Must be set; no default model is guessed |
 | Fallback model | empty | Optional second route |
