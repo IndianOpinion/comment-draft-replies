@@ -77,6 +77,40 @@ final class AdminTest extends TestCase
         self::assertStringContainsString('sent to the provider', $html);
     }
 
+    public function testEverySettingsFieldHasAnAccessibleName(): void
+    {
+        wp_set_current_user(self::ADMIN);
+        ob_start();
+        (new SettingsPage())->render();
+        $html = (string) ob_get_clean();
+        $doc = new \DOMDocument();
+        $doc->loadHTML('<!doctype html><html><body>' . $html . '</body></html>', LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($doc);
+        $labelled = [];
+        foreach ($xpath->query('//label[@for]') ?: [] as $label) {
+            self::assertInstanceOf(\DOMElement::class, $label);
+            $labelled[$label->getAttribute('for')] = trim($label->textContent);
+        }
+        $fields = 0;
+        $ids = [];
+        foreach ($xpath->query('//form//input[not(@type="hidden") and not(@type="submit")] | //form//select | //form//textarea') ?: [] as $field) {
+            self::assertInstanceOf(\DOMElement::class, $field);
+            $fields++;
+            $name = $field->getAttribute('name');
+            $id = $field->getAttribute('id');
+            if ($id !== '') {
+                self::assertArrayNotHasKey($id, $ids, 'duplicate id ' . $id);
+                $ids[$id] = true;
+            }
+            $wrapped = $xpath->query('ancestor::label', $field);
+            $ok = ($id !== '' && ($labelled[$id] ?? '') !== '')
+                || trim($field->getAttribute('aria-label')) !== ''
+                || ($wrapped !== false && $wrapped->length > 0);
+            self::assertTrue($ok, 'no accessible name for ' . $name);
+        }
+        self::assertGreaterThanOrEqual(25, $fields);
+    }
+
     public function testSiteHealthReportsState(): void
     {
         $tests = (new SiteHealth())->tests([]);

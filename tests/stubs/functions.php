@@ -655,7 +655,7 @@ function add_options_page(string $title, string $menu, string $cap, string $slug
 }
 function wp_dropdown_users(array $args): string
 {
-    return '<select name="' . esc_attr((string) $args['name']) . '"></select>';
+    return '<select name="' . esc_attr((string) $args['name']) . '"' . (isset($args['id']) ? ' id="' . esc_attr((string) $args['id']) . '"' : '') . '></select>';
 }
 function wp_enqueue_style(mixed ...$a): void
 {
