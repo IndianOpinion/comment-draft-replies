@@ -259,6 +259,18 @@ function get_userdata(int $id): WP_User|false
 {
     return WPStub::$users[$id] ?? false;
 }
+function get_user_by(string $field, int|string $value): WP_User|false
+{
+    foreach (WPStub::$users as $u) {
+        if ($field === 'email' && strtolower($u->user_email) === strtolower((string) $value)) {
+            return $u;
+        }
+        if ($field === 'id' && $u->ID === (int) $value) {
+            return $u;
+        }
+    }
+    return false;
+}
 function get_current_user_id(): int
 {
     return WPStub::$currentUser;

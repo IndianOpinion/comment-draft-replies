@@ -40,16 +40,18 @@ final class Privacy
      */
     public function erasers(array $erasers): array
     {
-        $erasers['comment-draft-replies'] = ['eraser_friendly_name' => 'Comment reply drafts', 'callback' => [$this, 'erase']];
+        // First in the list: core runs erasers in array order, and its
+        // comments eraser blanks the address this one looks drafts up by.
+        unset($erasers['comment-draft-replies']);
 
-        return $erasers;
+        return ['comment-draft-replies' => ['eraser_friendly_name' => 'Comment reply drafts', 'callback' => [$this, 'erase']]] + $erasers;
     }
 
     /** @return array{data:list<array<string,mixed>>,done:bool} */
     public function export(string $email, int $page = 1): array
     {
         $items = [];
-        $rows = $this->drafts->forEmail($email, $page, self::PER_PAGE);
+        $rows = $this->drafts->forEmail($email, Comments::authorKeysForEmail($email), $page, self::PER_PAGE);
         foreach ($rows as $d) {
             $items[] = [
                 'group_id' => 'comment-reply-drafts',
@@ -73,7 +75,7 @@ final class Privacy
     public function erase(string $email, int $page = 1): array
     {
         // Always page 1: erased rows still match, but their text is gone.
-        $rows = $this->drafts->forEmail($email, $page, self::PER_PAGE);
+        $rows = $this->drafts->forEmail($email, Comments::authorKeysForEmail($email), $page, self::PER_PAGE);
         $removed = 0;
         foreach ($rows as $d) {
             if ($d->reply() === null && $d->originalReply() === null && $d->editorNote() === null && $d->reason() === null && $d->lastReason() === 'erased') {

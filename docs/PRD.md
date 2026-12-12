@@ -465,7 +465,10 @@ rule is recorded, not just the first.
     written for that person's comments: draft text, status and dates. Erase
     clears the draft text, original text, editor note and reason of those
     drafts and marks them erased; published replies are ordinary comments
-    and are handled by core's own comment tools. The plugin also adds a
+    and are handled by core's own comment tools. Drafts are found by the
+    comment's address or by the author key stored at intake, and the eraser
+    is listed before core's comments eraser, so erasure works whichever
+    runs first. The plugin also adds a
     suggested paragraph to the privacy policy guide saying that comment
     text is sent to a model provider to draft replies.
 

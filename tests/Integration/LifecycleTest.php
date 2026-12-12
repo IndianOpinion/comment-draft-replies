@@ -275,6 +275,41 @@ final class LifecycleTest extends TestCase
         self::assertArrayHasKey('comment-draft-replies', apply_filters('wp_privacy_personal_data_erasers', []));
     }
 
+    public function testEraserRunsBeforeAndSurvivesCoreCommentsEraser(): void
+    {
+        global $wpdb;
+        $guest = $this->readyDraft(['comment_author_email' => 'Subject@Example.net'], 'Draft for the subject.');
+        $member = $this->readyDraft(['comment_author_email' => 'ritareader@example.org', 'user_id' => self::READER, 'comment_content' => 'Will the member discount still apply?'], 'Draft for the member.');
+        $other = $this->readyDraft(['comment_author_email' => 'other@example.net', 'comment_content' => 'Someone else asks?'], 'Draft for someone else.');
+
+        // Core registers its comments eraser before plugins load.
+        $core = static function (string $email) use ($wpdb): array {
+            \WPStub::internal(static fn () => $wpdb->query($wpdb->prepare("UPDATE {$wpdb->comments} SET comment_author_email = '', user_id = 0 WHERE comment_author_email = %s", $email)));
+
+            return ['items_removed' => true, 'items_retained' => false, 'messages' => [], 'done' => true];
+        };
+        $withCore = static fn (array $e): array => $e + ['wordpress-comments' => ['eraser_friendly_name' => 'Comments', 'callback' => $core]];
+        add_filter('wp_privacy_personal_data_erasers', $withCore, 5);
+        $erasers = apply_filters('wp_privacy_personal_data_erasers', []);
+        self::assertSame(['comment-draft-replies', 'wordpress-comments'], array_keys($erasers));
+
+        // Order independence: even when core's eraser ran first, the
+        // author key stored at intake still finds the drafts.
+        foreach (['subject@example.net', 'ritareader@example.org'] as $email) {
+            $erasers['wordpress-comments']['callback']($email);
+            $r = $erasers['comment-draft-replies']['callback']($email);
+            self::assertSame(1, $r['items_removed'], $email);
+        }
+        foreach ([$guest, $member] as $d) {
+            $after = $this->plugin->drafts->find($d->id());
+            self::assertNull($after->reply());
+            self::assertNull($after->originalReply());
+            self::assertNull($after->reason());
+            self::assertSame('erased', $after->lastReason());
+        }
+        self::assertSame('Draft for someone else.', $this->plugin->drafts->find($other->id())->reply());
+    }
+
     public function testT66MissingColumnStopsIntakeLogsHourlyAndAdminLoadRepairs(): void
     {
         global $wpdb;

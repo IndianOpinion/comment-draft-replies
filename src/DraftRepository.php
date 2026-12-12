@@ -351,19 +351,28 @@ final class DraftRepository
     }
 
     /**
-     * Drafts written for comments by one email address (privacy tools).
+     * Drafts written for comments by one email address (privacy tools):
+     * matched on the comment's address, or on the author key stored at
+     * intake, so the match survives core's comments eraser blanking the
+     * address first.
      *
+     * @param list<string> $authorKeys
      * @return list<Draft>
      */
-    public function forEmail(string $email, int $page, int $perPage): array
+    public function forEmail(string $email, array $authorKeys, int $page, int $perPage): array
     {
         global $wpdb;
+        $where = 'c.comment_author_email = %s';
+        $args = [$email];
+        if ($authorKeys !== []) {
+            $where .= ' OR d.author_key IN (' . implode(',', array_fill(0, count($authorKeys), '%s')) . ')';
+            array_push($args, ...$authorKeys);
+        }
+        array_push($args, $perPage, max(0, ($page - 1) * $perPage));
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT d.* FROM {$this->table()} d INNER JOIN {$wpdb->comments} c ON c.comment_ID = d.comment_id
-             WHERE c.comment_author_email = %s ORDER BY d.id ASC LIMIT %d OFFSET %d",
-            $email,
-            $perPage,
-            max(0, ($page - 1) * $perPage)
+            "SELECT d.* FROM {$this->table()} d LEFT JOIN {$wpdb->comments} c ON c.comment_ID = d.comment_id
+             WHERE {$where} ORDER BY d.id ASC LIMIT %d OFFSET %d",
+            ...$args
         ), ARRAY_A);
 
         return array_values(array_map(static fn (array $r): Draft => Draft::fromRow($r), is_array($rows) ? $rows : []));
