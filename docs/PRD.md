@@ -603,7 +603,7 @@ Command root `wp comment-draft-replies`.
 | `backfill --since=<date> [--post=<id>] [--limit=<n>] [--dry-run]` | Case 59 |
 | `discard <id>... [--reason=<r>]` | Discard |
 | `kill on\|off` | Kill switch option (cannot override the constant) |
-| `cap <n>` | Set the daily cap |
+| `cap <n>` | Set the daily cap, 0 to 100000, the same bound as the settings screen |
 | `hold clear` | End a provider hold |
 | `purge [--dry-run]` | Retention purge now |
 
