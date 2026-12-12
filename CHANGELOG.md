@@ -13,6 +13,11 @@ project follows [Semantic Versioning](https://semver.org/).
   no arguments and passes the callback an empty string, which the typed
   `?array` parameters refused. Both hooks now point at handlers that take no
   parameters (#10).
+- The log file setting refuses a path under the WordPress directory,
+  wp-content or the uploads directory, where the web server would serve
+  the log to anyone, and the logger never writes to such a path saved
+  earlier. A new log file is created 0600 instead of following the umask
+  (#20, #21).
 
 ## [0.1.0] - 2026-11-18
 

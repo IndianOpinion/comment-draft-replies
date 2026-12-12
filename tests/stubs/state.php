@@ -46,6 +46,7 @@ final class WPStub
     /** @var array<string, mixed> */
     public static array $request = [];
     public static int $blog = 1;
+    public static string $uploadsDir = '/srv/www/example/uploads';
     /** @var list<int> */
     public static array $blogStack = [];
 
@@ -73,6 +74,7 @@ final class WPStub
         self::$failApprove = false;
         self::$request = [];
         self::$blog = 1;
+        self::$uploadsDir = '/srv/www/example/uploads';
         self::$blogStack = [];
         $GLOBALS['wpdb']->set_blog_id(1);
     }

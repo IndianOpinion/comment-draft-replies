@@ -8,7 +8,9 @@ namespace IndianOpinion\CommentDraftReplies;
  * Log lines carry ids, codes and counts only, never comment text, names or
  * addresses (case 21, section 11). Every line fires `cdreplies_log`; with a
  * log file set it is also appended as one JSON line; warnings and errors go
- * to PHP's error log when no file is set.
+ * to PHP's error log when no file is set. A log file under the web root,
+ * wp-content or uploads is never written (a value saved before that rule
+ * existed falls back to PHP's error log), and a new file is created 0600.
  */
 final class Logger
 {
@@ -34,10 +36,14 @@ final class Logger
 
         $line = ['ts' => gmdate('c', Clock::now()), 'level' => $level, 'event' => $event] + $clean;
         $file = (string) (Settings::all()['log_file'] ?? '');
-        if ($file !== '') {
+        if ($file !== '' && !Settings::isWebReachable($file)) {
             $dir = dirname($file);
             if (is_dir($dir) && is_writable($dir) && (!file_exists($file) || is_writable($file))) {
+                $new = !file_exists($file);
                 file_put_contents($file, wp_json_encode($line) . "\n", FILE_APPEND | LOCK_EX);
+                if ($new) {
+                    chmod($file, 0600);
+                }
             }
 
             return;

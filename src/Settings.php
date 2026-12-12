@@ -253,11 +253,63 @@ final class Settings
             $v = is_string($input['log_file']) ? trim($input['log_file']) : '';
             if ($v !== '' && (!str_starts_with($v, '/') || str_contains($v, '..') || preg_match('/\.(php\d?|phtml|phar)$/i', $v) === 1)) {
                 $errors[] = 'Log file must be an absolute path without "..", and not a PHP file.';
+            } elseif ($v !== '' && self::isWebReachable($v)) {
+                $errors[] = 'Log file must be outside the WordPress directory, wp-content and the uploads directory, where the web server would serve it to anyone.';
             } else {
                 $out['log_file'] = $v;
             }
         }
 
         return [$out, $errors];
+    }
+
+    /**
+     * True when a path lies under a directory the web server serves: the
+     * WordPress directory (ABSPATH), wp-content or the uploads directory.
+     * Symbolic links in the existing part of the path are resolved first.
+     */
+    public static function isWebReachable(string $path): bool
+    {
+        $roots = [];
+        if (defined('ABSPATH')) {
+            $roots[] = (string) constant('ABSPATH');
+        }
+        if (defined('WP_CONTENT_DIR')) {
+            $roots[] = (string) constant('WP_CONTENT_DIR');
+        }
+        if (function_exists('wp_upload_dir')) {
+            $uploads = wp_upload_dir(null, false);
+            if (is_array($uploads) && is_string($uploads['basedir'] ?? null) && $uploads['basedir'] !== '') {
+                $roots[] = $uploads['basedir'];
+            }
+        }
+        $candidates = [$path];
+        $dir = dirname($path);
+        while ($dir !== '/' && $dir !== '.' && !is_dir($dir)) {
+            $dir = dirname($dir);
+        }
+        $real = realpath($dir);
+        if (is_string($real)) {
+            $candidates[] = rtrim($real, '/') . '/' . ltrim(substr($path, strlen($dir)), '/');
+        }
+        foreach ($roots as $root) {
+            $forms = [rtrim($root, '/')];
+            $realRoot = realpath($root);
+            if (is_string($realRoot)) {
+                $forms[] = rtrim($realRoot, '/');
+            }
+            foreach ($forms as $form) {
+                if ($form === '') {
+                    continue;
+                }
+                foreach ($candidates as $c) {
+                    if (str_starts_with($c, $form . '/')) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 }

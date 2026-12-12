@@ -708,7 +708,7 @@ Settings screen under Settings, Comment reply drafts, for users with
 | Queue age limit | 48 h | |
 | Draft age limit | 14 days | |
 | Reply author | acting moderator | Or one named account |
-| Log file | none | Optional absolute path; else the `cdreplies_log` action and PHP's error log for warnings |
+| Log file | none | Optional absolute path outside the web root, wp-content and uploads, created 0600; else the `cdreplies_log` action and PHP's error log for warnings |
 
 Every setting is validated on save; an invalid value is refused with a
 message and the old value kept.
