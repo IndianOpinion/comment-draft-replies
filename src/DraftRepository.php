@@ -239,7 +239,7 @@ final class DraftRepository
     }
 
     /**
-     * @param array{status?:string,post?:int} $filters
+     * @param array{status?:string,post?:int,post_in?:list<int>} $filters
      * @return list<Draft>
      */
     public function list(array $filters, int $page = 1, int $perPage = 20): array
@@ -256,7 +256,7 @@ final class DraftRepository
         return array_values(array_map(static fn (array $r): Draft => Draft::fromRow($r), is_array($rows) ? $rows : []));
     }
 
-    /** @param array{status?:string,post?:int} $filters */
+    /** @param array{status?:string,post?:int,post_in?:list<int>} $filters */
     public function count(array $filters): int
     {
         global $wpdb;
@@ -267,7 +267,7 @@ final class DraftRepository
     }
 
     /**
-     * @param array{status?:string,post?:int} $filters
+     * @param array{status?:string,post?:int,post_in?:list<int>} $filters
      * @return array{0:string,1:list<int|string>}
      */
     private function filterWhere(array $filters): array
@@ -282,15 +282,45 @@ final class DraftRepository
             $parts[] = 'post_id = %d';
             $args[] = (int) $filters['post'];
         }
+        if (isset($filters['post_in'])) {
+            $in = array_values(array_unique(array_map('intval', $filters['post_in'])));
+            if ($in === []) {
+                $parts[] = '1 = 0';
+            } else {
+                $parts[] = 'post_id IN (' . implode(',', array_fill(0, count($in), '%d')) . ')';
+                array_push($args, ...$in);
+            }
+        }
 
         return [$parts === [] ? '' : 'WHERE ' . implode(' AND ', $parts), $args];
     }
 
-    /** @return array<string, int> */
-    public function countsByStatus(): array
+    /**
+     * Distinct post ids of the drafts matching the filters.
+     *
+     * @param array{status?:string,post?:int,post_in?:list<int>} $filters
+     * @return list<int>
+     */
+    public function postIds(array $filters): array
     {
         global $wpdb;
-        $rows = $wpdb->get_results("SELECT status, COUNT(*) AS n FROM {$this->table()} GROUP BY status", ARRAY_A);
+        [$where, $args] = $this->filterWhere($filters);
+        $sql = "SELECT DISTINCT post_id FROM {$this->table()} {$where}";
+        $ids = $wpdb->get_col($args === [] ? $sql : $wpdb->prepare($sql, ...$args));
+
+        return array_values(array_map('intval', is_array($ids) ? $ids : []));
+    }
+
+    /**
+     * @param array{status?:string,post?:int,post_in?:list<int>} $filters
+     * @return array<string, int>
+     */
+    public function countsByStatus(array $filters = []): array
+    {
+        global $wpdb;
+        [$where, $args] = $this->filterWhere($filters);
+        $sql = "SELECT status, COUNT(*) AS n FROM {$this->table()} {$where} GROUP BY status";
+        $rows = $wpdb->get_results($args === [] ? $sql : $wpdb->prepare($sql, ...$args), ARRAY_A);
         $out = array_fill_keys(Draft::STATUSES, 0);
         foreach (is_array($rows) ? $rows : [] as $r) {
             $out[(string) $r['status']] = (int) $r['n'];

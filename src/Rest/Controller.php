@@ -18,6 +18,7 @@ final class Controller
 {
     public const NAMESPACE = 'comment-draft-replies/v1';
     public const NONCE_ACTION = 'cdreplies_action';
+    public const PER_PAGE = 20;
 
     public function __construct(private readonly DraftRepository $drafts, private readonly Publisher $publisher)
     {
@@ -147,16 +148,19 @@ final class Controller
 
     public function list(\WP_REST_Request $request): \WP_REST_Response
     {
-        $filters = ['status' => (string) $request['status'], 'post' => (int) $request['post']];
         $userId = get_current_user_id();
+        $filters = $this->publisher->reviewableFilters($userId, ['status' => (string) $request['status'], 'post' => (int) $request['post']]);
         $out = [];
-        foreach ($this->drafts->list($filters, max(1, (int) $request['page'])) as $d) {
+        foreach ($this->drafts->list($filters, max(1, (int) $request['page']), self::PER_PAGE) as $d) {
+            // Defence in depth: the filters already hold only reviewable posts.
             if (Publisher::canReview($userId, $d->postId())) {
                 $out[] = self::shape($d, false);
             }
         }
+        $total = $this->drafts->count($filters);
         $response = new \WP_REST_Response($out);
-        $response->header('X-WP-Total', (string) $this->drafts->count($filters));
+        $response->header('X-WP-Total', (string) $total);
+        $response->header('X-WP-TotalPages', (string) (int) ceil($total / self::PER_PAGE));
         $response->header('Cache-Control', 'no-store, private');
 
         return $response;
