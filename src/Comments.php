@@ -119,6 +119,34 @@ final class Comments
             $basis = 'n:' . (int) $comment->comment_ID;
         }
 
+        return self::key($basis);
+    }
+
+    /**
+     * Author keys that drafts for one email address were stored under: the
+     * guest key for the address and, when a user has that address, the
+     * user key. Lets the privacy tools find drafts after core's comments
+     * eraser has blanked the address on the comments.
+     *
+     * @return list<string>
+     */
+    public static function authorKeysForEmail(string $email): array
+    {
+        $email = strtolower(trim($email));
+        if ($email === '') {
+            return [];
+        }
+        $keys = [self::key('e:' . $email)];
+        $user = get_user_by('email', $email);
+        if ($user instanceof \WP_User && $user->ID > 0) {
+            $keys[] = self::key('u:' . $user->ID);
+        }
+
+        return $keys;
+    }
+
+    private static function key(string $basis): string
+    {
         return hash_hmac('sha256', $basis, wp_salt('auth'));
     }
 

@@ -13,6 +13,11 @@ project follows [Semantic Versioning](https://semver.org/).
   no arguments and passes the callback an empty string, which the typed
   `?array` parameters refused. Both hooks now point at handlers that take no
   parameters (#10).
+- The privacy eraser now clears drafts in a real erasure request. Core's
+  comments eraser ran first and blanked the comment address the plugin
+  looked drafts up by, so draft text survived. The eraser is now listed
+  first, and the export and erase look drafts up by the author key stored
+  at intake as well as by the comment address (#22).
 
 ## [0.1.0] - 2026-11-18
 
