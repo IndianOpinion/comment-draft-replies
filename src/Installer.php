@@ -97,6 +97,8 @@ final class Installer
         } else {
             self::uninstallSite();
         }
+        // User meta is shared by every site of a network: once.
+        delete_metadata('user', 0, Admin\Notices::DISMISS_META, '', true);
 
         return true;
     }

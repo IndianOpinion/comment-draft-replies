@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IndianOpinion\CommentDraftReplies\Tests\Integration;
 
+use IndianOpinion\CommentDraftReplies\Admin\Notices;
 use IndianOpinion\CommentDraftReplies\Admin\SettingsPage;
 use IndianOpinion\CommentDraftReplies\Admin\SiteHealth;
 use IndianOpinion\CommentDraftReplies\Plugin;
@@ -75,6 +76,68 @@ final class AdminTest extends TestCase
         self::assertStringContainsString('********9876', $html);
         self::assertStringNotContainsString('<script>x', $html);
         self::assertStringContainsString('sent to the provider', $html);
+    }
+
+    public function testGenerationOffNoticeCanBeDismissedPerUser(): void
+    {
+        remove_all_filters('cdreplies_model_caller');
+        $this->settings(['api_key' => '']);
+        $second = 7;
+        \WPStub::$users[$second] = new \WP_User(['ID' => $second, 'display_name' => 'Second Admin', 'user_email' => 'second@example.org', 'user_url' => '', 'caps' => ['administrator']]);
+        $notices = new Notices();
+
+        wp_set_current_user(self::ADMIN);
+        ob_start();
+        $notices->render();
+        $html = (string) ob_get_clean();
+        self::assertStringContainsString('no provider key is set', $html);
+        self::assertStringContainsString('action=cdreplies_dismiss_notice', $html);
+        self::assertStringContainsString('notice=off-no_key', $html);
+
+        // The Dismiss link: a bad nonce changes nothing.
+        $_GET['notice'] = 'off-no_key';
+        \WPStub::$request = ['_wpnonce' => 'wrong'];
+        try {
+            $notices->handleDismiss();
+            self::fail('expected wp_die');
+        } catch (\WPDieException $e) {
+            self::assertNotSame([], Notices::messages());
+        }
+        // A good nonce stores the dismissal and goes back.
+        \WPStub::$request = ['_wpnonce' => wp_create_nonce(Notices::DISMISS_ACTION)];
+        \WPStub::$referer = 'https://example.org/wp-admin/index.php';
+        try {
+            $notices->handleDismiss();
+            self::fail('expected a redirect');
+        } catch (\WPRedirectException $e) {
+            self::assertSame('https://example.org/wp-admin/index.php', $e->getMessage());
+        } finally {
+            unset($_GET['notice']);
+        }
+        self::assertSame([], Notices::messages());
+        ob_start();
+        $notices->render();
+        self::assertSame('', (string) ob_get_clean());
+
+        // Another admin still sees it.
+        wp_set_current_user($second);
+        self::assertCount(1, Notices::messages());
+
+        // A different reason is a new notice for the first admin.
+        wp_set_current_user(self::ADMIN);
+        $this->settings(['api_key' => 'test-key-123456', 'model' => '']);
+        self::assertCount(1, Notices::messages());
+        self::assertStringContainsString('no model is set', Notices::messages()[0]);
+        self::assertSame(['off-no_key'], Notices::dismissed(self::ADMIN));
+        // Dismissing it drops the key of the state that has passed.
+        self::assertTrue(Notices::dismiss('off-no_model'));
+        self::assertSame(['off-no_model'], Notices::dismissed(self::ADMIN));
+
+        // Unknown keys, the broken-table notice and readers are refused.
+        self::assertFalse(Notices::dismiss('off-something-else'));
+        self::assertFalse(Notices::dismiss('schema'));
+        wp_set_current_user(self::READER);
+        self::assertFalse(Notices::dismiss('off-no_model'));
     }
 
     public function testSiteHealthReportsState(): void

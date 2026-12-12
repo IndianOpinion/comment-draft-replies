@@ -259,6 +259,24 @@ function get_userdata(int $id): WP_User|false
 {
     return WPStub::$users[$id] ?? false;
 }
+function get_user_meta(int $id, string $key = '', bool $single = false): mixed
+{
+    $v = WPStub::$userMeta[$id][$key] ?? null;
+    return $v === null ? ($single ? '' : []) : ($single ? $v : [$v]);
+}
+function update_user_meta(int $id, string $key, mixed $value): bool
+{
+    WPStub::$userMeta[$id][$key] = $value;
+    return true;
+}
+function wp_nonce_url(string $url, string $action = '', string $name = '_wpnonce'): string
+{
+    return add_query_arg([$name => wp_create_nonce($action)], $url);
+}
+function wp_get_referer(): string|false
+{
+    return WPStub::$referer !== '' ? WPStub::$referer : false;
+}
 function get_current_user_id(): int
 {
     return WPStub::$currentUser;
@@ -607,6 +625,12 @@ function delete_comment_meta(int $id, string $key, mixed $value = ''): bool
 function delete_metadata(string $type, int $id, string $key, mixed $value = '', bool $all = false): bool
 {
     global $wpdb;
+    if ($type === 'user') {
+        foreach (WPStub::$userMeta as $uid => $meta) {
+            unset(WPStub::$userMeta[$uid][$key]);
+        }
+        return true;
+    }
     return WPStub::internal(static fn () => (bool) $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->commentmeta} WHERE meta_key = %s", $key)));
 }
 
