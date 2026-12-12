@@ -13,6 +13,9 @@ project follows [Semantic Versioning](https://semver.org/).
   no arguments and passes the callback an empty string, which the typed
   `?array` parameters refused. Both hooks now point at handlers that take no
   parameters (#10).
+- Every field on the settings screen now has a label tied to it
+  (`<label for>` and an `id`, or an `aria-label` for the two inputs of a
+  rate limit), so screen readers announce field names (#19).
 
 ## [0.1.0] - 2026-11-18
 
