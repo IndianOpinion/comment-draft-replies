@@ -76,13 +76,19 @@ final class Controller
             : new \WP_Error('rest_forbidden', 'Sorry, you cannot review reply drafts.', ['status' => rest_authorization_required_code()]);
     }
 
+    /**
+     * The capability is checked before the draft is looked up, so a caller
+     * without it gets the same answer for an existing and a missing id.
+     */
     public function canReviewDraft(\WP_REST_Request $request): bool|\WP_Error
     {
+        $capability = $this->canList($request);
+        if ($capability !== true) {
+            return $capability;
+        }
         $draft = $this->drafts->find((int) $request['id']);
         if (!$draft instanceof Draft) {
-            return current_user_can(Publisher::reviewCapability())
-                ? new \WP_Error('cdreplies_not_found', 'No such draft.', ['status' => 404])
-                : new \WP_Error('rest_forbidden', 'Sorry, you cannot review reply drafts.', ['status' => rest_authorization_required_code()]);
+            return new \WP_Error('cdreplies_not_found', 'No such draft.', ['status' => 404]);
         }
 
         return Publisher::canReview(get_current_user_id(), $draft->postId())
