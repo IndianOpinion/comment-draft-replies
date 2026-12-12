@@ -85,9 +85,14 @@ final class DraftsScreen
         }
         $post = isset($q['post']) && is_numeric($q['post']) ? absint($q['post']) : 0;
         $page = isset($q['paged']) && is_numeric($q['paged']) ? max(1, absint($q['paged'])) : 1;
-        $filters = ['status' => $status === 'all' ? '' : $status, 'post' => $post];
+        $userId = get_current_user_id();
+        // Every count, row and page below is over the drafts this user may
+        // review, so a moderator who cannot edit every post never gets an
+        // empty page or counts of drafts they cannot open.
+        $scope = $this->publisher->reviewableFilters($userId, []);
+        $filters = ['status' => $status === 'all' ? '' : $status, 'post' => $post] + $scope;
 
-        $counts = $this->drafts->countsByStatus();
+        $counts = $this->drafts->countsByStatus($scope);
         $s = Settings::fresh();
         echo '<div class="wrap"><h1>' . esc_html__('Reply drafts', 'comment-draft-replies') . '</h1>';
         if (Settings::isDisabled($s)) {
@@ -110,7 +115,6 @@ final class DraftsScreen
         echo implode(' | ', $links) . '</ul>';
 
         $rows = $this->drafts->list($filters, $page, 20);
-        $userId = get_current_user_id();
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         echo '<input type="hidden" name="action" value="' . esc_attr(self::BULK_ACTION) . '">';
         wp_nonce_field(self::BULK_ACTION);

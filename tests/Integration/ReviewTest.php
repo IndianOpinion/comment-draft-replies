@@ -473,6 +473,53 @@ final class ReviewTest extends TestCase
         self::assertSame(404, self::errorStatus($this->rest('GET', '/comment-draft-replies/v1/drafts/99999')));
     }
 
+    public function testListPagesOverReviewableDraftsOnly(): void
+    {
+        $delegate = 8;
+        \WPStub::$users[$delegate] = new \WP_User(['ID' => $delegate, 'display_name' => 'Dee Delegate', 'user_email' => 'dee@example.org', 'user_url' => '', 'caps' => ['moderate_comments', 'edit_posts']]);
+        $this->post(20, ['post_author' => (string) $delegate, 'post_title' => 'Own post']);
+        $seed = function (int $postId, int $n, int $from): void {
+            for ($i = 0; $i < $n; $i++) {
+                $id = $this->plugin->drafts->insertQueued(['comment_id' => $from + $i, 'post_id' => $postId, 'thread_root_id' => $from + $i, 'author_key' => str_repeat('a', 64), 'status' => 'ready']);
+                self::assertGreaterThan(0, $id);
+            }
+        };
+        $seed(20, 5, 1000);        // oldest five: reviewable by the delegate
+        $seed(self::POST, 25, 2000); // newest 25: not reviewable by the delegate
+
+        wp_set_current_user($delegate);
+        $page1 = $this->rest('GET', '/comment-draft-replies/v1/drafts');
+        self::assertInstanceOf(\WP_REST_Response::class, $page1);
+        self::assertCount(5, $page1->get_data());
+        self::assertSame([20], array_values(array_unique(array_column($page1->get_data(), 'post_id'))));
+        self::assertSame('5', $page1->headers['X-WP-Total']);
+        self::assertSame('1', $page1->headers['X-WP-TotalPages']);
+        $page2 = $this->rest('GET', '/comment-draft-replies/v1/drafts', ['page' => 2]);
+        self::assertSame([], $page2->get_data());
+
+        ob_start();
+        (new DraftsScreen($this->plugin->drafts, $this->plugin->publisher))->render(['status' => 'ready']);
+        $html = (string) ob_get_clean();
+        self::assertSame(5, substr_count($html, 'class="cdreplies-row"'));
+        self::assertStringContainsString('ready <span class="count">(5)</span>', $html);
+        self::assertStringNotContainsString('paged=2', $html);
+
+        // Admins are unchanged: 20 a page, newest first, totals over all.
+        wp_set_current_user(self::ADMIN);
+        $admin = $this->rest('GET', '/comment-draft-replies/v1/drafts');
+        self::assertCount(20, $admin->get_data());
+        self::assertSame('30', $admin->headers['X-WP-Total']);
+        self::assertSame('2', $admin->headers['X-WP-TotalPages']);
+        self::assertSame(self::POST, $admin->get_data()[0]['post_id']);
+        self::assertCount(10, $this->rest('GET', '/comment-draft-replies/v1/drafts', ['page' => 2])->get_data());
+        ob_start();
+        (new DraftsScreen($this->plugin->drafts, $this->plugin->publisher))->render(['status' => 'ready']);
+        $html = (string) ob_get_clean();
+        self::assertSame(20, substr_count($html, 'class="cdreplies-row"'));
+        self::assertStringContainsString('ready <span class="count">(30)</span>', $html);
+        self::assertStringContainsString('paged=2', $html);
+    }
+
     public function testPublisherHasNoUnreviewedPath(): void
     {
         $d = $this->readyDraft(['comment_approved' => '1']);

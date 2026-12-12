@@ -13,6 +13,11 @@ project follows [Semantic Versioning](https://semver.org/).
   no arguments and passes the callback an empty string, which the typed
   `?array` parameters refused. Both hooks now point at handlers that take no
   parameters (#10).
+- `GET /drafts` and the Reply drafts screen page over the drafts the user
+  may review. They used to fetch a page and then drop drafts on posts the
+  user cannot edit, so a moderator who cannot edit every post could get an
+  empty first page, and the totals counted drafts they cannot open. The
+  REST list also sends `X-WP-TotalPages` (#15).
 
 ## [0.1.0] - 2026-11-18
 

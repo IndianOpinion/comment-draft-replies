@@ -318,7 +318,8 @@ rule is recorded, not just the first.
     filters by status and post, and columns: comment excerpt, post, author
     display name, draft excerpt, flags, status, age. The menu item carries
     a count bubble of `ready` drafts (cached for one minute). Default view:
-    `ready`.
+    `ready`. Rows, status counts and paging cover only drafts on posts the
+    user can edit.
 38. **Inline panel.** On the core Comments screen, each comment with a
     `ready`, `failed`, `declined` or `stale` draft shows a panel below the
     comment text with the draft, its flags and reason, the model and
@@ -579,7 +580,7 @@ callback.
 
 | Route | Method | Auth | Purpose |
 |---|---|---|---|
-| `/drafts` | GET | review capability | List, filter by `status`, `post`, paged |
+| `/drafts` | GET | review capability | List, filter by `status`, `post`, 20 a page; only drafts on posts the user can edit, counted before paging; `X-WP-Total` and `X-WP-TotalPages` |
 | `/drafts/<id>` | GET | review capability and `edit_post` | One draft with the comment and its ancestors |
 | `/drafts/<id>/publish` | POST | cookie and nonce only, review capability and `edit_post` | Body: `text` (optional, for edits), `approve_parent` (bool), `confirm` (list of acknowledged warnings) |
 | `/drafts/<id>/discard` | POST | review capability and `edit_post` | Body: `reason` |

@@ -42,6 +42,27 @@ final class Publisher
         return $userId > 0 && user_can($userId, self::reviewCapability()) && user_can($userId, 'edit_post', $postId);
     }
 
+    /**
+     * Restrict list filters to the drafts a user may review, so paging and
+     * totals are computed over that set (before LIMIT, not after). When the
+     * user can review every post that has a matching draft, the filters
+     * are returned unchanged; otherwise they gain a post_in list, which is
+     * empty when nothing is reviewable.
+     *
+     * @param array{status?:string,post?:int} $filters
+     * @return array{status?:string,post?:int,post_in?:list<int>}
+     */
+    public function reviewableFilters(int $userId, array $filters): array
+    {
+        $all = $this->drafts->postIds($filters);
+        $ok = array_values(array_filter($all, static fn (int $postId): bool => self::canReview($userId, $postId)));
+        if (count($ok) === count($all)) {
+            return $filters;
+        }
+
+        return $filters + ['post_in' => $ok];
+    }
+
     private function forbidden(): \WP_Error
     {
         return new \WP_Error('rest_forbidden', 'You cannot review drafts on this post.', ['status' => 403]);
