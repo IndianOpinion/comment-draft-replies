@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IndianOpinion\CommentDraftReplies\Cli;
 
+use IndianOpinion\CommentDraftReplies\Admin\SettingsPage;
 use IndianOpinion\CommentDraftReplies\Backfill;
 use IndianOpinion\CommentDraftReplies\DailyCap;
 use IndianOpinion\CommentDraftReplies\Draft;
@@ -20,6 +21,11 @@ use IndianOpinion\CommentDraftReplies\Settings;
 /**
  * Review and operate comment reply drafts. There is no publish command:
  * publishing needs a person in a browser.
+ *
+ * Without --user, WP-CLI is trusted like the shell it runs in. With
+ * --user, that user's capabilities apply: the review capability for
+ * status, list and show, the settings capability for run, backfill, kill,
+ * cap, hold and purge, and the per-draft review check for discard.
  *
  * Exit codes: 0 success, 1 error, 3 stopped by the kill switch, 4 stopped
  * at the daily cap.
@@ -46,6 +52,7 @@ final class Command
      */
     public function status(array $args = [], array $assoc = []): void
     {
+        $this->requireCapability(Publisher::reviewCapability());
         $s = Settings::fresh();
         $hold = Hold::active();
         $cap = Settings::dailyCap($s);
@@ -93,6 +100,7 @@ final class Command
      */
     public function list(array $args = [], array $assoc = []): void
     {
+        $this->requireCapability(Publisher::reviewCapability());
         $status = (string) ($assoc['status'] ?? '');
         if ($status !== '' && !in_array($status, Draft::STATUSES, true)) {
             \WP_CLI::error('Unknown status.');
@@ -127,6 +135,7 @@ final class Command
      */
     public function show(array $args = [], array $assoc = []): void
     {
+        $this->requireCapability(Publisher::reviewCapability());
         $d = $this->drafts->find((int) ($args[0] ?? 0));
         if (!$d instanceof Draft) {
             \WP_CLI::error('No such draft.');
@@ -152,6 +161,7 @@ final class Command
      */
     public function run(array $args = [], array $assoc = []): void
     {
+        $this->requireCapability(SettingsPage::capability());
         $max = isset($assoc['max']) ? max(1, (int) $assoc['max']) : null;
         $report = $this->runner->run($max, 3600);
         update_option(\IndianOpinion\CommentDraftReplies\Admin\SiteHealth::LAST_RUN_OPTION, time(), false);
@@ -185,6 +195,7 @@ final class Command
      */
     public function backfill(array $args = [], array $assoc = []): void
     {
+        $this->requireCapability(SettingsPage::capability());
         $since = isset($assoc['since']) ? strtotime((string) $assoc['since']) : false;
         if ($since === false) {
             \WP_CLI::error('Give --since as a date, for example --since=2026-11-01.');
@@ -244,6 +255,7 @@ final class Command
      */
     public function kill(array $args = [], array $assoc = []): void
     {
+        $this->requireCapability(SettingsPage::capability());
         $state = (string) ($args[0] ?? '');
         if (!in_array($state, ['on', 'off'], true)) {
             \WP_CLI::error('Use: kill on|off');
@@ -271,6 +283,7 @@ final class Command
      */
     public function cap(array $args = [], array $assoc = []): void
     {
+        $this->requireCapability(SettingsPage::capability());
         $n = (string) ($args[0] ?? '');
         if (preg_match('/^\d+$/', $n) !== 1) {
             \WP_CLI::error('The cap is a whole number.');
@@ -298,6 +311,7 @@ final class Command
      */
     public function hold(array $args = [], array $assoc = []): void
     {
+        $this->requireCapability(SettingsPage::capability());
         if (($args[0] ?? '') !== 'clear') {
             \WP_CLI::error('Use: hold clear');
 
@@ -318,9 +332,21 @@ final class Command
      */
     public function purge(array $args = [], array $assoc = []): void
     {
+        $this->requireCapability(SettingsPage::capability());
         $out = $this->housekeeping->purge(isset($assoc['dry-run']));
         \WP_CLI::line('Draft rows: ' . $out['purged']);
         \WP_CLI::line('Skip records: ' . $out['skip_meta']);
+    }
+
+    /**
+     * Refuse when a user was named with --user and lacks the capability.
+     * No user (id 0) is the shell itself and is not checked.
+     */
+    private function requireCapability(string $capability): void
+    {
+        if (get_current_user_id() > 0 && !current_user_can($capability)) {
+            \WP_CLI::error(sprintf('The user given with --user does not have the %s capability.', $capability));
+        }
     }
 
     private function exitFor(?string $stopped): void

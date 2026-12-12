@@ -201,7 +201,10 @@ REST, namespace `comment-draft-replies/v1`: `GET /drafts`,
 WP-CLI, `wp comment-draft-replies`: `status`, `list`, `show`, `run`,
 `backfill --since=<date>`, `discard`, `kill on|off`, `cap <n>`,
 `hold clear`, `purge`. Exit codes: 0 done, 1 error, 3 stopped by the kill
-switch, 4 stopped at the cap. There is no publish command.
+switch, 4 stopped at the cap. There is no publish command. Without
+`--user` the commands trust the shell; with `--user`, that user's
+capabilities apply (review capability to read, settings capability to
+change the switch, cap, hold, queue or retention).
 
 Optional integrations, each detected at run time and never required:
 `gen-queue` (runs generation jobs), `spend-meter` (asked before every call),

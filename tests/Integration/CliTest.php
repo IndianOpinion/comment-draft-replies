@@ -99,6 +99,44 @@ final class CliTest extends TestCase
         self::assertContains('Draft rows: 0', \WP_CLI::$out);
     }
 
+    public function testNamedUserWithoutTheCapabilityChangesNothing(): void
+    {
+        $id = $this->postComment();
+        $draft = $this->draftFor($id);
+        self::assertNotNull($draft);
+        Hold::start('auth');
+        $cli = $this->cli();
+        wp_set_current_user(self::READER);
+        $calls = [
+            'kill' => fn () => $cli->kill(['on']),
+            'cap' => fn () => $cli->cap(['3']),
+            'hold' => fn () => $cli->hold(['clear']),
+            'purge' => fn () => $cli->purge([], ['dry-run' => '']),
+            'run' => fn () => $cli->run(),
+            'backfill' => fn () => $cli->backfill([], ['since' => '2026-11-13']),
+            'status' => fn () => $cli->status(),
+            'list' => fn () => $cli->list([], ['with-text' => '']),
+            'show' => fn () => $cli->show([(string) $draft->id()]),
+            'discard' => fn () => $cli->discard([(string) $draft->id()]),
+        ];
+        foreach ($calls as $name => $call) {
+            self::assertSame(1, $this->exitCode($call), $name . ' should refuse a subscriber');
+        }
+        $s = Settings::fresh();
+        self::assertFalse(Settings::isDisabled($s));
+        self::assertSame(30, Settings::dailyCap($s));
+        self::assertNotNull(Hold::active());
+        self::assertSame('queued', $this->draftFor($id)?->status());
+
+        // A named user with the capability, and the shell with no user, still work.
+        wp_set_current_user(self::EDITOR);
+        $cli->cap(['3']);
+        self::assertSame(3, Settings::dailyCap(Settings::fresh()));
+        wp_set_current_user(0);
+        $cli->kill(['on']);
+        self::assertTrue(Settings::isDisabled(Settings::fresh()));
+    }
+
     #[RunInSeparateProcess]
     #[PreserveGlobalState(false)]
     public function testCommandIsRegisteredUnderWpCli(): void
