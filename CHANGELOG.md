@@ -13,6 +13,9 @@ project follows [Semantic Versioning](https://semver.org/).
   no arguments and passes the callback an empty string, which the typed
   `?array` parameters refused. Both hooks now point at handlers that take no
   parameters (#10).
+- Deleting a site of a network now drops that site's drafts table, through
+  core's `wpmu_drop_tables` filter. The table and its draft text used to
+  stay behind, and a later uninstall never reached it (#26).
 
 ## [0.1.0] - 2026-11-18
 

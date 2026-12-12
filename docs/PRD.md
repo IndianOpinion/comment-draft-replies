@@ -455,7 +455,8 @@ rule is recorded, not just the first.
     everything. On multisite, uninstall does this for every site.
 62. **Multisite.** Each site has its own table, settings, cap and switch.
     Network activation sets up every existing site, and a new site is set
-    up when it is created.
+    up when it is created. Deleting a site drops its drafts table with
+    core's own tables (`wpmu_drop_tables`).
 63. **Retention.** Daily housekeeping deletes draft rows in a terminal
     status, or `failed` or `declined`, older than 90 days (filterable),
     after adding them to per-day counters kept for the status screen. Skip
