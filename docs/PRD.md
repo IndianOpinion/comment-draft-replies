@@ -607,6 +607,12 @@ Command root `wp comment-draft-replies`.
 | `hold clear` | End a provider hold |
 | `purge [--dry-run]` | Retention purge now |
 
+Without `--user`, WP-CLI is trusted like the shell it runs in. With
+`--user`, that user's capabilities apply: the review capability for
+`status`, `list` and `show`, the settings capability for `run`,
+`backfill`, `kill`, `cap`, `hold` and `purge`, and the per-draft review
+check for `discard`. A user without it gets exit code 1 and nothing changes.
+
 There is no `publish` command. Exit code 0 on success, 1 on error, 3 when
 `run` or `backfill` stopped because the switch is on, 4 when they stopped
 at the cap.

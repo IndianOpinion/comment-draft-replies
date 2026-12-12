@@ -13,6 +13,11 @@ project follows [Semantic Versioning](https://semver.org/).
   no arguments and passes the callback an empty string, which the typed
   `?array` parameters refused. Both hooks now point at handlers that take no
   parameters (#10).
+- WP-CLI now applies the capabilities of a user named with `--user`. A
+  subscriber could turn the kill switch on, change the daily cap, clear a
+  hold, purge, run or backfill. `status`, `list` and `show` need the review
+  capability, the commands that change state need the settings capability.
+  Without `--user` nothing changes (#23).
 
 ## [0.1.0] - 2026-11-18
 
