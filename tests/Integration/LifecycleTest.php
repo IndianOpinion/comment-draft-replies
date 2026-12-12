@@ -296,11 +296,37 @@ final class LifecycleTest extends TestCase
         wp_set_current_user(self::ADMIN);
         self::assertNotSame([], \IndianOpinion\CommentDraftReplies\Admin\Notices::messages());
 
+        // A visitor (admin-ajax) or a subscriber does not repair.
+        foreach ([0, self::READER, self::MODERATOR] as $user) {
+            wp_set_current_user($user);
+            delete_transient('cdreplies_schema_checked');
+            \IndianOpinion\CommentDraftReplies\Admin\Notices::maybeRepairSchema();
+            self::assertNotSame([], Schema::missingColumns());
+            self::assertTrue(Schema::isMarkedBroken());
+            self::assertFalse(get_transient('cdreplies_schema_checked'));
+        }
+        wp_set_current_user(self::ADMIN);
         \IndianOpinion\CommentDraftReplies\Admin\Notices::maybeRepairSchema();
         self::assertSame([], Schema::missingColumns());
         self::assertFalse(Schema::isMarkedBroken());
         $c = $this->postComment(['comment_author_email' => 'c@example.net', 'comment_content' => 'Third question?']);
         self::assertNotNull($this->draftFor($c));
+    }
+
+    public function testVersionUpgradeWaitsForAUserWhoCanManageSettings(): void
+    {
+        delete_option(Schema::VERSION_OPTION);
+        delete_transient('cdreplies_schema_checked');
+        foreach ([0, self::READER, self::AUTHOR] as $user) {
+            wp_set_current_user($user);
+            \IndianOpinion\CommentDraftReplies\Admin\Notices::maybeRepairSchema();
+            self::assertFalse(get_option(Schema::VERSION_OPTION));
+            self::assertFalse(get_transient('cdreplies_schema_checked'));
+        }
+        wp_set_current_user(self::ADMIN);
+        \IndianOpinion\CommentDraftReplies\Admin\Notices::maybeRepairSchema();
+        self::assertSame(Schema::VERSION, get_option(Schema::VERSION_OPTION));
+        self::assertNotFalse(get_transient('cdreplies_schema_checked'));
     }
 
     public function testSettingsValidationKeepsOldValuesOnError(): void

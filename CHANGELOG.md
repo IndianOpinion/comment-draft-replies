@@ -13,6 +13,10 @@ project follows [Semantic Versioning](https://semver.org/).
   no arguments and passes the callback an empty string, which the typed
   `?array` parameters refused. Both hooks now point at handlers that take no
   parameters (#10).
+- The schema install and repair on `admin_init` now runs only for a user
+  with the settings capability. It used to run, and write its hourly check
+  transient, for anonymous admin-ajax.php requests and any logged-in role
+  (#24).
 
 ## [0.1.0] - 2026-11-18
 

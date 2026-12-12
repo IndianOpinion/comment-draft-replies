@@ -20,9 +20,18 @@ final class Notices
         add_action('admin_notices', [$this, 'render']);
     }
 
-    /** Install or repair on admin load when the version or a column is off. */
+    /**
+     * Install or repair on admin load when the version or a column is off.
+     * Only for a user who can manage the plugin's settings: admin_init also
+     * fires for admin-ajax.php and admin-post.php requests from visitors
+     * and for every logged-in role, and none of those should run DDL or
+     * write the check transient.
+     */
     public static function maybeRepairSchema(): void
     {
+        if (!current_user_can(SettingsPage::capability())) {
+            return;
+        }
         $version = get_option(Schema::VERSION_OPTION);
         $check = get_transient('cdreplies_schema_checked') === false;
         if ($version !== Schema::VERSION || Schema::isMarkedBroken() || $check) {
@@ -54,7 +63,7 @@ final class Notices
             $out[] = sprintf(__('Comment reply drafts: generation is off because %s. Drafts stay queued.', 'comment-draft-replies'), $map[$why] ?? $why);
         }
         if (Schema::isMarkedBroken()) {
-            $out[] = __('Comment reply drafts: the drafts table is missing or incomplete. It is repaired on the next admin page load; if this notice stays, check the database user can alter tables.', 'comment-draft-replies');
+            $out[] = __('Comment reply drafts: the drafts table is missing or incomplete. It is repaired on the next admin page load by a user who can manage these settings; if this notice stays, check the database user can alter tables.', 'comment-draft-replies');
         }
 
         return $out;
