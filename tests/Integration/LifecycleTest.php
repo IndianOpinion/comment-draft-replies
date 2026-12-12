@@ -168,7 +168,9 @@ final class LifecycleTest extends TestCase
         $r = $this->rest('POST', '/comment-draft-replies/v1/drafts/' . $d->id() . '/publish', [], $this->nonceHeader());
         $replyId = $r->get_data()['reply_comment_id'];
         $skipped = $this->postComment(['comment_type' => 'pingback']);
+        update_user_meta(self::ADMIN, \IndianOpinion\CommentDraftReplies\Admin\Notices::DISMISS_META, ['off-no_key']);
         self::assertTrue(Installer::uninstall());
+        self::assertSame('', get_user_meta(self::ADMIN, \IndianOpinion\CommentDraftReplies\Admin\Notices::DISMISS_META, true));
         self::assertFalse(Schema::tableExists());
         foreach (Installer::OPTIONS as $o) {
             self::assertFalse(get_option($o), $o);

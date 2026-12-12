@@ -450,7 +450,8 @@ rule is recorded, not just the first.
     setting.
 61. **Uninstall** drops the table, deletes the plugin's options and
     transients, removes its scheduled events, and deletes the comment meta
-    it created (skip records and provenance). Published replies stay: they
+    it created (skip records and provenance) and the per-user notice
+    dismissals in user meta. Published replies stay: they
     are ordinary comments. The constant `CDREPLIES_KEEP_DATA` keeps
     everything. On multisite, uninstall does this for every site.
 62. **Multisite.** Each site has its own table, settings, cap and switch.
@@ -486,6 +487,9 @@ published when anything is in doubt.
     through `cdreplies_model_caller` (case 70), generation is off, drafts
     stay queued until the queue age limit, and an admin notice says why.
 68. When no provider key or model is configured, the same as case 67.
+    Each user can dismiss the generation-off and hold notices; the
+    dismissal is kept in user meta and lasts until the reason or the hold
+    changes. The broken-table notice of case 66 cannot be dismissed.
 69. Clock and timezone: every "day" uses the site timezone; every stored
     time is UTC. A timezone change takes effect at the next day boundary
     and never resets the counter for the current day early.
@@ -675,7 +679,8 @@ hidden (underscore prefix).
 Options: `cdreplies_settings` (one array, autoloaded), `cdreplies_calls`
 (per-day counter, autoload off), `cdreplies_hold` (autoload off),
 `cdreplies_daily_stats` (counters for purged rows, autoload off),
-`cdreplies_db_version`.
+`cdreplies_db_version`. User meta `cdreplies_dismissed_notices` holds the
+keys of the admin notices a user dismissed (case 68).
 
 Retention as in case 63. Uninstall as in case 61. Nothing is stored outside
 the site's database. The plugin writes no files unless the operator sets a

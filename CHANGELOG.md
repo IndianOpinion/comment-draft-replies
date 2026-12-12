@@ -13,6 +13,10 @@ project follows [Semantic Versioning](https://semver.org/).
   no arguments and passes the callback an empty string, which the typed
   `?array` parameters refused. Both hooks now point at handlers that take no
   parameters (#10).
+- The "generation is off" and provider hold notices have a Dismiss link.
+  The dismissal is per user, kept in user meta, and lasts until the state
+  changes (another reason, a new hold). The broken-table notice still
+  cannot be dismissed (#16).
 
 ## [0.1.0] - 2026-11-18
 

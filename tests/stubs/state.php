@@ -46,6 +46,9 @@ final class WPStub
     /** @var array<string, mixed> */
     public static array $request = [];
     public static int $blog = 1;
+    /** @var array<int, array<string, mixed>> */
+    public static array $userMeta = [];
+    public static string $referer = '';
     /** @var list<int> */
     public static array $blogStack = [];
 
@@ -73,6 +76,8 @@ final class WPStub
         self::$failApprove = false;
         self::$request = [];
         self::$blog = 1;
+        self::$userMeta = [];
+        self::$referer = '';
         self::$blogStack = [];
         $GLOBALS['wpdb']->set_blog_id(1);
     }
