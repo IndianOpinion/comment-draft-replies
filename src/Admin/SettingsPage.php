@@ -111,7 +111,7 @@ final class SettingsPage
         $row(__('Draft age limit (days)', 'comment-draft-replies'), $num('draft_age', intdiv((int) $s['draft_age'], 86400)));
         $row(__('Reply author', 'comment-draft-replies'), wp_dropdown_users(['name' => $name . '[reply_author]', 'selected' => (int) $s['reply_author'], 'show_option_none' => __('The moderator who clicks', 'comment-draft-replies'), 'option_none_value' => '0', 'echo' => false]));
         $row(__('Approve comment and publish reply button', 'comment-draft-replies'), $check('approve_and_publish', !empty($s['approve_and_publish'])));
-        $row(__('Log file', 'comment-draft-replies'), $text('log_file', (string) $s['log_file']));
+        $row(__('Log file', 'comment-draft-replies'), $text('log_file', (string) $s['log_file']) . '<p class="description">' . esc_html__('Optional absolute path outside the WordPress directory, wp-content and uploads, so the web server cannot serve it. The file is created readable by its owner only.', 'comment-draft-replies') . '</p>');
         echo '</table>';
         submit_button();
         echo '</form></div>';

@@ -110,7 +110,7 @@ kept.
 | Draft age limit | 14 days | Ready drafts older than this expire |
 | Reply author | the moderator who clicks | Or one named account; publishing as it needs `edit_others_posts` |
 | Approve comment and publish reply button | on | Turn off to keep moderation and replies apart |
-| Log file | none | Absolute path for JSON lines; otherwise warnings go to PHP's error log |
+| Log file | none | Absolute path for JSON lines, outside the WordPress directory, wp-content and uploads (refused there), created 0600; otherwise warnings go to PHP's error log |
 
 Constants:
 

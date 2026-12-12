@@ -10,6 +10,7 @@ use IndianOpinion\CommentDraftReplies\DailyCap;
 use IndianOpinion\CommentDraftReplies\Generation\Runner;
 use IndianOpinion\CommentDraftReplies\Housekeeping;
 use IndianOpinion\CommentDraftReplies\Installer;
+use IndianOpinion\CommentDraftReplies\Logger;
 use IndianOpinion\CommentDraftReplies\OptionStore;
 use IndianOpinion\CommentDraftReplies\Privacy;
 use IndianOpinion\CommentDraftReplies\Schema;
@@ -301,6 +302,43 @@ final class LifecycleTest extends TestCase
         self::assertFalse(Schema::isMarkedBroken());
         $c = $this->postComment(['comment_author_email' => 'c@example.net', 'comment_content' => 'Third question?']);
         self::assertNotNull($this->draftFor($c));
+    }
+
+    public function testLogFileMustBeOutsideTheWebRoot(): void
+    {
+        $outsideDir = sys_get_temp_dir() . '/cdreplies-log-' . getmypid() . '-' . bin2hex(random_bytes(4));
+        mkdir($outsideDir, 0700);
+        $uploads = $outsideDir . '/uploads';
+        mkdir($uploads, 0700);
+        \WPStub::$uploadsDir = $uploads;
+
+        $refused = [ABSPATH . 'cdreplies.log', $uploads . '/cdreplies.log', $uploads . '/2026/12/cdreplies.log', rtrim(ABSPATH, '/') . '/./cdreplies.log'];
+        symlink($uploads, $outsideDir . '/link');
+        $refused[] = $outsideDir . '/link/cdreplies.log';
+        foreach ($refused as $path) {
+            [$new, $errors] = Settings::validate(['log_file' => $path], Settings::defaults());
+            self::assertCount(1, $errors, $path);
+            self::assertStringContainsString('outside the WordPress directory', $errors[0]);
+            self::assertSame('', $new['log_file']);
+        }
+
+        $ok = $outsideDir . '/cdreplies.log';
+        [$new, $errors] = Settings::validate(['log_file' => $ok], Settings::defaults());
+        self::assertSame([], $errors);
+        self::assertSame($ok, $new['log_file']);
+
+        // Written outside, created 0600.
+        $this->settings(['log_file' => $ok]);
+        Logger::log('info', 'probe', ['comment' => 1]);
+        self::assertFileExists($ok);
+        self::assertSame(0600, fileperms($ok) & 0777);
+        self::assertStringContainsString('"event":"probe"', (string) file_get_contents($ok));
+
+        // A web-reachable value saved before the rule is never written.
+        $stale = $uploads . '/cdreplies.log';
+        $this->settings(['log_file' => $stale]);
+        Logger::log('info', 'probe', ['comment' => 1]);
+        self::assertFileDoesNotExist($stale);
     }
 
     public function testSettingsValidationKeepsOldValuesOnError(): void

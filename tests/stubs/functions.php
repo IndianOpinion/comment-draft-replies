@@ -254,6 +254,12 @@ function wp_kses(string $text, array $allowed): string
     return (string) preg_replace('/\s+on[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|\S+)/i', '', $text);
 }
 
+/** @return array{basedir:string,baseurl:string} */
+function wp_upload_dir(?string $time = null, bool $create = true, bool $refresh = false): array
+{
+    return ['basedir' => WPStub::$uploadsDir, 'baseurl' => 'https://example.org/wp-content/uploads'];
+}
+
 // Users and capabilities.
 function get_userdata(int $id): WP_User|false
 {
