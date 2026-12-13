@@ -672,7 +672,9 @@ Comment meta: `_cdreplies_skip` on skipped comments (JSON: `at`, `reasons`,
 `lane`); `_cdreplies_draft` on published replies (draft id). Both are
 hidden (underscore prefix).
 
-Options: `cdreplies_settings` (one array, autoloaded), `cdreplies_calls`
+Options: `cdreplies_settings` (one array, autoloaded, without the
+provider key), `cdreplies_api_key` (the saved provider key, autoload off),
+`cdreplies_calls`
 (per-day counter, autoload off), `cdreplies_hold` (autoload off),
 `cdreplies_daily_stats` (counters for purged rows, autoload off),
 `cdreplies_db_version`.

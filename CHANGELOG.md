@@ -13,6 +13,11 @@ project follows [Semantic Versioning](https://semver.org/).
   no arguments and passes the callback an empty string, which the typed
   `?array` parameters refused. Both hooks now point at handlers that take no
   parameters (#10).
+- The provider key saved on the settings screen is no longer part of the
+  autoloaded `cdreplies_settings` option, so it is not in `alloptions` on
+  every request or in an object cache copy of it. It is kept in its own
+  option, `cdreplies_api_key`, with autoload off. A key saved by 0.1.0 is
+  moved there on the next load, and uninstall removes it (#38).
 
 ## [0.1.0] - 2026-11-18
 

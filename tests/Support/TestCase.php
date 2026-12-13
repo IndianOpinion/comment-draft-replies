@@ -112,7 +112,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     protected function settings(array $values): void
     {
         $s = array_merge(Settings::all(), $values);
-        update_option(Settings::OPTION, $s);
+        Settings::save($s);
     }
 
     /**

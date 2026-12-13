@@ -12,7 +12,7 @@ use IndianOpinion\CommentDraftReplies\Generation\Runner;
  */
 final class Installer
 {
-    public const OPTIONS = [Settings::OPTION, DailyCap::OPTION, Hold::OPTION, Housekeeping::STATS_OPTION, Schema::VERSION_OPTION, Admin\SiteHealth::LAST_RUN_OPTION];
+    public const OPTIONS = [Settings::OPTION, Settings::KEY_OPTION, DailyCap::OPTION, Hold::OPTION, Housekeeping::STATS_OPTION, Schema::VERSION_OPTION, Admin\SiteHealth::LAST_RUN_OPTION];
     public const HOOKS = [Runner::CRON_HOOK, Runner::SAFETY_HOOK, Housekeeping::HOOK];
 
     public static function activate(bool $networkWide = false): void
@@ -33,7 +33,7 @@ final class Installer
     public static function installSite(): void
     {
         Schema::install();
-        add_option(Settings::OPTION, Settings::defaults(), '', true);
+        add_option(Settings::OPTION, Settings::withoutKey(Settings::defaults()), '', true);
         self::schedule();
     }
 

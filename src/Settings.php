@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace IndianOpinion\CommentDraftReplies;
 
 /**
- * Settings: one autoloaded option array, validated on save.
+ * Settings: one autoloaded option array, validated on save. The provider
+ * key is kept apart in its own option with autoload off, so the secret is
+ * not part of alloptions or of any object cache copy of it.
  *
  * The kill switch and the cap are read fresh from the database at every
  * intake and before every call (case 54), never from a long-lived cache.
@@ -13,6 +15,7 @@ namespace IndianOpinion\CommentDraftReplies;
 final class Settings
 {
     public const OPTION = 'cdreplies_settings';
+    public const KEY_OPTION = 'cdreplies_api_key';
     public const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
     public const DISCARD_REASONS = ['wrong', 'tone', 'not_needed', 'other'];
 
@@ -54,8 +57,11 @@ final class Settings
     public static function all(): array
     {
         $stored = get_option(self::OPTION, []);
+        $stored = is_array($stored) ? $stored : [];
+        $out = self::merge($stored);
+        $out['api_key'] = self::keyFrom(get_option(self::KEY_OPTION, null), $stored);
 
-        return self::merge(is_array($stored) ? $stored : []);
+        return $out;
     }
 
     /**
@@ -65,10 +71,104 @@ final class Settings
      */
     public static function fresh(): array
     {
-        $raw = OptionStore::readFresh([self::OPTION]);
+        $raw = OptionStore::readFresh([self::OPTION, self::KEY_OPTION]);
         $value = isset($raw[self::OPTION]) ? maybe_unserialize($raw[self::OPTION]) : [];
+        $value = is_array($value) ? $value : [];
+        $out = self::merge($value);
+        $out['api_key'] = self::keyFrom(isset($raw[self::KEY_OPTION]) ? maybe_unserialize($raw[self::KEY_OPTION]) : null, $value);
 
-        return self::merge(is_array($value) ? $value : []);
+        return $out;
+    }
+
+    /**
+     * The stored key: the key option when it exists, else a key still held
+     * inside the settings array (a 0.1.0 row not yet migrated).
+     *
+     * @param array<mixed> $stored
+     */
+    private static function keyFrom(mixed $keyOption, array $stored): string
+    {
+        if (is_string($keyOption) && $keyOption !== '') {
+            return $keyOption;
+        }
+        $legacy = $stored['api_key'] ?? '';
+
+        return is_string($legacy) ? $legacy : '';
+    }
+
+    /**
+     * Fill in the stored key on a settings array that was read without it.
+     *
+     * @param array<mixed> $stored
+     * @return array<string, mixed>
+     */
+    public static function withStoredKey(array $stored): array
+    {
+        $out = self::merge($stored);
+        $out['api_key'] = self::keyFrom(get_option(self::KEY_OPTION, null), $stored);
+
+        return $out;
+    }
+
+    /**
+     * The settings array as it is stored: everything but the key.
+     *
+     * @param array<string, mixed> $settings
+     * @return array<string, mixed>
+     */
+    public static function withoutKey(array $settings): array
+    {
+        unset($settings['api_key']);
+
+        return $settings;
+    }
+
+    /**
+     * Write the key to its own option with autoload off. An empty key
+     * removes the option.
+     */
+    public static function storeKey(string $key): void
+    {
+        if ($key === '') {
+            delete_option(self::KEY_OPTION);
+        } elseif (get_option(self::KEY_OPTION, null) === null) {
+            add_option(self::KEY_OPTION, $key, '', false);
+        } else {
+            update_option(self::KEY_OPTION, $key, false);
+        }
+        OptionStore::forget(self::KEY_OPTION);
+    }
+
+    /**
+     * Save a full settings array: the key to its own option, the rest to
+     * the autoloaded settings option.
+     *
+     * @param array<string, mixed> $settings
+     */
+    public static function save(array $settings): void
+    {
+        self::storeKey(is_string($settings['api_key'] ?? null) ? $settings['api_key'] : '');
+        update_option(self::OPTION, self::withoutKey($settings), true);
+        OptionStore::forget(self::OPTION);
+    }
+
+    /**
+     * Move a key that 0.1.0 stored inside the settings array to its own
+     * option. A no-op (one lookup on an autoloaded value) once done.
+     */
+    public static function migrateKey(): void
+    {
+        $stored = get_option(self::OPTION, null);
+        if (!is_array($stored) || !array_key_exists('api_key', $stored)) {
+            return;
+        }
+        $legacy = is_string($stored['api_key']) ? $stored['api_key'] : '';
+        $current = get_option(self::KEY_OPTION, null);
+        if ($legacy !== '' && (!is_string($current) || $current === '')) {
+            self::storeKey($legacy);
+        }
+        update_option(self::OPTION, self::withoutKey($stored), true);
+        OptionStore::forget(self::OPTION);
     }
 
     /**

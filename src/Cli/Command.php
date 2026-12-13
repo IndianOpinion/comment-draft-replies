@@ -252,8 +252,7 @@ final class Command
         }
         $s = Settings::all();
         $s['kill'] = $state === 'on';
-        update_option(Settings::OPTION, $s);
-        \IndianOpinion\CommentDraftReplies\OptionStore::forget(Settings::OPTION);
+        Settings::save($s);
         if ($state === 'off' && Settings::constantDisabled()) {
             \WP_CLI::warning('The option is off, but CDREPLIES_DISABLED keeps the switch on.');
         }
@@ -279,8 +278,7 @@ final class Command
         }
         $s = Settings::all();
         $s['daily_cap'] = (int) $n;
-        update_option(Settings::OPTION, $s);
-        \IndianOpinion\CommentDraftReplies\OptionStore::forget(Settings::OPTION);
+        Settings::save($s);
         if (defined('CDREPLIES_DAILY_CAP')) {
             \WP_CLI::warning('CDREPLIES_DAILY_CAP overrides the option.');
         }
