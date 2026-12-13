@@ -91,7 +91,7 @@ kept.
 |---|---|---|
 | Kill switch | off | `CDREPLIES_DISABLED` forces it on and locks the box |
 | Provider base URL | `https://openrouter.ai/api/v1` | Any OpenAI-compatible endpoint, https only |
-| Provider key | empty | `CDREPLIES_PROVIDER_KEY` is preferred; the field is write-only and shows the last four characters |
+| Provider key | empty | `CDREPLIES_PROVIDER_KEY` is preferred; the field is write-only and shows the last four characters. A saved key is kept in its own option, `cdreplies_api_key`, with autoload off |
 | Model | empty | Must be set; no model is guessed |
 | Fallback model | empty | Optional second route on the same endpoint |
 | Voice notes | empty | Up to 2000 characters |

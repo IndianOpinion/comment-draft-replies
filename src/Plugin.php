@@ -69,6 +69,7 @@ final class Plugin
         add_action(Housekeeping::HOOK, [$this, 'cronHousekeeping']);
         add_action('rest_api_init', [$this->rest, 'register']);
         add_action('init', [PromptLibrary::class, 'registerDefault']);
+        add_action('init', [Settings::class, 'migrateKey'], 1);
         add_action('wp_initialize_site', [Installer::class, 'onNewSite'], 200);
         GenQueue::register([$this->runner, 'handleJob']);
         (new Privacy($this->drafts))->register();

@@ -42,19 +42,22 @@ final class SettingsPage
     public function sanitize(mixed $input): array
     {
         $old = get_option(Settings::OPTION, []);
-        $old = is_array($old) ? $old : [];
+        $old = Settings::withStoredKey(is_array($old) ? $old : []);
         if (!current_user_can(self::capability())) {
-            return Settings::merge($old);
+            return Settings::withoutKey($old);
         }
         [$new, $errors] = Settings::validate(is_array($input) ? $input : [], $old);
         foreach ($errors as $i => $msg) {
             add_settings_error(Settings::OPTION, 'cdreplies_' . $i, $msg, 'error');
         }
         if (Settings::constantDisabled()) {
-            $new['kill'] = !empty(Settings::merge($old)['kill']);
+            $new['kill'] = !empty($old['kill']);
         }
+        // The key goes to its own option with autoload off; core saves the
+        // rest into the autoloaded settings option.
+        Settings::storeKey((string) $new['api_key']);
 
-        return $new;
+        return Settings::withoutKey($new);
     }
 
     public function render(): void

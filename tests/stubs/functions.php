@@ -347,12 +347,17 @@ function get_option(string $name, mixed $default = false): mixed
 function update_option(string $name, mixed $value, mixed $autoload = null): bool
 {
     global $wpdb;
-    return WPStub::internal(static function () use ($wpdb, $name, $value) {
+    // As core: a new row is autoloaded unless told otherwise; an explicit
+    // autoload argument also updates an existing row.
+    $flag = in_array($autoload, [false, 'no', 'off'], true) ? 'no' : 'yes';
+    return WPStub::internal(static function () use ($wpdb, $name, $value, $autoload, $flag) {
         $v = maybe_serialize($value);
         $wpdb->query($wpdb->prepare(
-            "INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'yes') ON DUPLICATE KEY UPDATE option_value = VALUES(option_value)",
+            "INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE option_value = VALUES(option_value)"
+                . ($autoload === null ? '' : ', autoload = VALUES(autoload)'),
             $name,
-            is_scalar($v) ? (string) $v : ''
+            is_scalar($v) ? (string) $v : '',
+            $flag
         ));
         return true;
     });
@@ -362,7 +367,20 @@ function add_option(string $name, mixed $value = '', string $deprecated = '', mi
     if (get_option($name, null) !== null) {
         return false;
     }
-    return update_option($name, $value);
+    return update_option($name, $value, $autoload);
+}
+/** Autoloaded options, as wp_load_alloptions() returns them. */
+function wp_load_alloptions(bool $force_cache = false): array
+{
+    global $wpdb;
+    return WPStub::internal(static function () use ($wpdb) {
+        $out = [];
+        $rows = $wpdb->get_results("SELECT option_name, option_value FROM {$wpdb->options} WHERE autoload IN ('yes', 'on', 'auto', 'auto-on')", ARRAY_A);
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $out[(string) $row['option_name']] = (string) $row['option_value'];
+        }
+        return $out;
+    });
 }
 function delete_option(string $name): bool
 {

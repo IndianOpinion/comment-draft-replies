@@ -33,7 +33,10 @@ function cdreplies_example_http_caller($result, array $request)
     }
     $settings = get_option('cdreplies_settings', []);
     $settings = is_array($settings) ? $settings : [];
-    $key = defined('CDREPLIES_PROVIDER_KEY') ? (string) CDREPLIES_PROVIDER_KEY : (string) ($settings['api_key'] ?? '');
+    // The saved key has its own option, not autoloaded (0.1.0 kept it in the settings array).
+    $stored = get_option('cdreplies_api_key', '');
+    $stored = is_string($stored) && $stored !== '' ? $stored : (string) ($settings['api_key'] ?? '');
+    $key = defined('CDREPLIES_PROVIDER_KEY') ? (string) CDREPLIES_PROVIDER_KEY : $stored;
     $base = rtrim((string) ($settings['base_url'] ?? 'https://openrouter.ai/api/v1'), '/');
     $model = (string) ($settings['model'] ?? '');
     if ($key === '' || $model === '' || strpos($base, 'https://') !== 0) {

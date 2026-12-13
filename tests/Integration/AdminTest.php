@@ -77,6 +77,68 @@ final class AdminTest extends TestCase
         self::assertStringContainsString('sent to the provider', $html);
     }
 
+    /** Issue #38: the key is not part of the autoloaded settings option. */
+    public function testApiKeyIsStoredOutsideTheAutoloadedSettings(): void
+    {
+        global $wpdb;
+        wp_set_current_user(self::ADMIN);
+        $page = new SettingsPage();
+        $saved = $page->sanitize(['api_key' => 'sk-canary-key-4321', 'daily_cap' => '12']);
+        update_option(Settings::OPTION, $saved);
+
+        self::assertArrayNotHasKey('api_key', $saved);
+        $all = wp_load_alloptions();
+        self::assertArrayHasKey(Settings::OPTION, $all);
+        self::assertArrayNotHasKey(Settings::KEY_OPTION, $all);
+        foreach ($all as $value) {
+            self::assertStringNotContainsString('sk-canary-key-4321', $value);
+        }
+        $autoload = $wpdb->get_var($wpdb->prepare("SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Settings::KEY_OPTION));
+        self::assertSame('no', $autoload);
+        self::assertSame('sk-canary-key-4321', Settings::providerKey(Settings::all()));
+        self::assertSame('sk-canary-key-4321', Settings::providerKey(Settings::fresh()));
+        self::assertSame(12, Settings::all()['daily_cap']);
+
+        // An empty key field keeps the stored key; Clear removes it.
+        update_option(Settings::OPTION, $page->sanitize(['api_key' => '', 'daily_cap' => '13']));
+        self::assertSame('sk-canary-key-4321', Settings::providerKey(Settings::fresh()));
+        update_option(Settings::OPTION, $page->sanitize(['api_key_clear' => '1']));
+        self::assertSame('', Settings::providerKey(Settings::fresh()));
+        self::assertNull(get_option(Settings::KEY_OPTION, null));
+
+        // The CLI switches keep the key out of the settings option too.
+        Settings::save(array_merge(Settings::all(), ['api_key' => 'sk-canary-key-8765']));
+        $s = Settings::all();
+        $s['kill'] = true;
+        Settings::save($s);
+        self::assertArrayNotHasKey('api_key', (array) get_option(Settings::OPTION));
+        self::assertSame('sk-canary-key-8765', Settings::providerKey(Settings::fresh()));
+    }
+
+    /** Issue #38: a key that 0.1.0 kept inside the settings array is moved out. */
+    public function testAKeyStoredInsideTheSettingsIsMovedOut(): void
+    {
+        global $wpdb;
+        Settings::storeKey('');
+        update_option(Settings::OPTION, array_merge(Settings::defaults(), ['api_key' => 'sk-legacy-key-1111', 'daily_cap' => 7]), true);
+        self::assertSame('sk-legacy-key-1111', Settings::providerKey(Settings::fresh()));
+
+        do_action('init');
+
+        $stored = (array) get_option(Settings::OPTION);
+        self::assertArrayNotHasKey('api_key', $stored);
+        self::assertSame(7, $stored['daily_cap']);
+        self::assertSame('sk-legacy-key-1111', get_option(Settings::KEY_OPTION));
+        $autoload = $wpdb->get_var($wpdb->prepare("SELECT autoload FROM {$wpdb->options} WHERE option_name = %s", Settings::KEY_OPTION));
+        self::assertSame('no', $autoload);
+        self::assertSame('sk-legacy-key-1111', Settings::providerKey(Settings::all()));
+
+        // A second run changes nothing.
+        Settings::migrateKey();
+        self::assertSame('sk-legacy-key-1111', get_option(Settings::KEY_OPTION));
+        self::assertSame($stored, get_option(Settings::OPTION));
+    }
+
     public function testSiteHealthReportsState(): void
     {
         $tests = (new SiteHealth())->tests([]);
